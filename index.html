@@ -174,6 +174,25 @@
     <div class="stat-card"><div class="label"><span class="tag-tw">◆</span> 総フォロワー</div><div class="value" id="statTwFollow">—</div><div class="delta" id="statTwFollowD"></div></div>
     <div class="stat-card"><div class="label">👥 全SNS合計</div><div class="value" id="statTotal">—</div><div class="delta" id="statTotalD"></div></div>
   </div>
+  <div class="game-breakdown" id="teamSection" style="display:none">
+    <div class="game-breakdown-header" style="cursor:default">
+      <h3>🏢 チーム公式アカウント <span style="font-weight:500;color:#999">（選手数・選手合計には含めません）</span></h3>
+    </div>
+    <div class="game-breakdown-body open" style="padding:0 16px 12px">
+      <table class="game-table">
+        <thead><tr>
+          <th>アカウント</th>
+          <th><span class="tag-x">𝕏</span> フォロワー</th>
+          <th><span class="tag-yt">▶</span> 登録者数</th>
+          <th><span class="tag-yt">▶</span> 再生数</th>
+          <th><span class="tag-tw">◆</span> フォロワー</th>
+          <th>合計</th>
+        </tr></thead>
+        <tbody id="teamTableBody"></tbody>
+        <tfoot id="teamTableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
   <div class="game-breakdown">
     <div class="game-breakdown-header" onclick="toggleTrend()">
       <h3>📈 推移・伸びランキング</h3>
@@ -450,6 +469,11 @@ function dateKey(iso) {
   return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 }
 function ts(iso) { const t = new Date(iso || 0).getTime(); return isNaN(t) ? 0 : t; }
+// チーム公式アカウント（game が「チーム公式」）は選手数・選手合計に含めず別枠で集計
+const TEAM_GAME = 'チーム公式';
+function isTeam(p) { return String(p.game || '').trim() === TEAM_GAME; }
+function roster() { return players.filter(p => !isTeam(p)); }
+function teamAccounts() { return players.filter(isTeam); }
 function latestDate() { return snapshotDates[snapshotDates.length - 1] || ''; }
 function ingest(rows) {
   allRows = rows.filter(r => r && r.id);
@@ -616,7 +640,7 @@ async function loadPlayers() {
     if (Array.isArray(data)) {
       // 選手ごとに最新の行を採用し、それ以前の行は推移データとして保持
       ingest(data);
-      setSyncStatus('ok', `Google Sheetsと同期済み（${players.length}名・取得日${snapshotDates.length}回分）`);
+      setSyncStatus('ok', `Google Sheetsと同期済み（${roster().length}名・取得日${snapshotDates.length}回分）`);
     } else { throw new Error(data.error || '不明なエラー'); }
   } catch (e) {
     ingest(JSON.parse(localStorage.getItem('sns_players_local') || '[]'));
@@ -657,7 +681,7 @@ async function savePlayers() {
       await fetch(`${url}?action=addBatch&data=${data}&t=${Date.now()}`, { cache: 'no-cache', mode: 'no-cors' });
     }
     // シート再読み込みしない（重複データが戻ってくるのを防ぐ）
-    setSyncStatus('ok', `Google Sheetsと同期済み（${players.length}名）`);
+    setSyncStatus('ok', `Google Sheetsと同期済み（${roster().length}名）`);
   } catch (e) {
     setSyncStatus('orange', '保存エラー（ローカルには保存済み）');
   }
@@ -677,12 +701,12 @@ function toggleBreakdown() {
   arrow.textContent = body.classList.contains('open') ? '▲' : '▼';
 }
 function renderBreakdown() {
-  const games = [...new Set(players.map(p => p.game || 'その他').filter(g => g !== 'null'))].sort();
+  const games = [...new Set(roster().map(p => p.game || 'その他').filter(g => g !== 'null'))].sort();
   const tbody = document.getElementById('breakdownTableBody');
   const tfoot = document.getElementById('breakdownTableFoot');
   let totalX = 0, totalYTS = 0, totalYTV = 0, totalTW = 0, totalAll = 0, totalCount = 0;
   tbody.innerHTML = games.map(game => {
-    const group = players.filter(p => (p.game || 'その他') === game);
+    const group = roster().filter(p => (p.game || 'その他') === game);
     const xF  = numSum(group, 'xFollowers');
     const ytS = numSum(group, 'ytSubscribers');
     const ytV = numSum(group, 'ytViews');
@@ -700,23 +724,23 @@ function renderBreakdown() {
     </tr>`;
   }).join('');
   // 合計はチャンネル共有の重複を除くため全体から再計算
-  totalX = numSum(players, 'xFollowers'); totalYTS = numSum(players, 'ytSubscribers');
-  totalYTV = numSum(players, 'ytViews'); totalTW = numSum(players, 'twitchFollowers');
+  totalX = numSum(roster(), 'xFollowers'); totalYTS = numSum(roster(), 'ytSubscribers');
+  totalYTV = numSum(roster(), 'ytViews'); totalTW = numSum(roster(), 'twitchFollowers');
   totalAll = totalX + totalYTS + totalTW;
   tfoot.innerHTML = `<tr>
     <td>合計</td>
     <td>${totalCount}名</td>
-    <td>${fmtNum(totalX)||'—'}${fmtDelta(sumDelta(players, ['xFollowers']))}</td>
-    <td>${fmtNum(totalYTS)||'—'}${fmtDelta(sumDelta(players, ['ytSubscribers']))}</td>
-    <td>${fmtNum(totalYTV)||'—'}${fmtDelta(sumDelta(players, ['ytViews']))}</td>
-    <td>${fmtNum(totalTW)||'—'}${fmtDelta(sumDelta(players, ['twitchFollowers']))}</td>
-    <td class="total-col">${fmtNum(totalAll)||'—'}${fmtDelta(sumDelta(players, ['xFollowers','ytSubscribers','twitchFollowers']))}</td>
+    <td>${fmtNum(totalX)||'—'}${fmtDelta(sumDelta(roster(), ['xFollowers']))}</td>
+    <td>${fmtNum(totalYTS)||'—'}${fmtDelta(sumDelta(roster(), ['ytSubscribers']))}</td>
+    <td>${fmtNum(totalYTV)||'—'}${fmtDelta(sumDelta(roster(), ['ytViews']))}</td>
+    <td>${fmtNum(totalTW)||'—'}${fmtDelta(sumDelta(roster(), ['twitchFollowers']))}</td>
+    <td class="total-col">${fmtNum(totalAll)||'—'}${fmtDelta(sumDelta(roster(), ['xFollowers','ytSubscribers','twitchFollowers']))}</td>
   </tr>`;
 }
 
 // ─── Table ────────────────────────────────────────────────────
 function updateGameFilter() {
-  const games = [...new Set(players.map(p => p.game).filter(g => g && g !== 'null'))].sort();
+  const games = [...new Set(roster().map(p => p.game).filter(g => g && g !== 'null'))].sort();
   const sel = document.getElementById('gameFilter');
   const cur = sel.value;
   sel.innerHTML = '<option value="">🎮 全ゲーム</option>' + games.map(g => `<option value="${g}"${g===cur?' selected':''}>${g}</option>`).join('');
@@ -728,7 +752,7 @@ function renderTable() {
   renderBreakdown();
   const q  = document.getElementById('searchInput').value.toLowerCase();
   const gf = document.getElementById('gameFilter').value;
-  let filtered = players.filter(p => {
+  let filtered = roster().filter(p => {
     const matchQ = (p.name||'').toLowerCase().includes(q) || (p.xHandle||'').toLowerCase().includes(q) || (p.twitchName||'').toLowerCase().includes(q);
     const matchG = !gf || p.game === gf;
     return matchQ && matchG;
@@ -771,6 +795,20 @@ function renderTable() {
   }
   updateStats(filtered);
   renderTrend(filtered);
+  renderTeam();
+}
+function renderTeam() {
+  const list = teamAccounts();
+  document.getElementById('teamSection').style.display = list.length ? '' : 'none';
+  if (!list.length) return;
+  const K = ['xFollowers', 'ytSubscribers', 'ytViews', 'twitchFollowers'];
+  const ALL = ['xFollowers', 'ytSubscribers', 'twitchFollowers'];
+  const sum = (arr, keys) => keys.reduce((s, k) => s + numSum(arr, k), 0);
+  const cells = arr => K.map(k => { const v = numSum(arr, k); return `<td>${fmtNum(v)}${v ? fmtDelta(sumDelta(arr, [k])) : ''}</td>`; }).join('')
+    + `<td class="total-col">${fmtNum(sum(arr, ALL))}${fmtDelta(sumDelta(arr, ALL))}</td>`;
+  document.getElementById('teamTableBody').innerHTML = list.map(p =>
+    `<tr><td><span class="player-link" onclick="openHistory('${esc(p.id)}')">${esc(p.name)}</span></td>${cells([p])}</tr>`).join('');
+  document.getElementById('teamTableFoot').innerHTML = list.length > 1 ? `<tr><td>合計</td>${cells(list)}</tr>` : '';
 }
 function sortVal(p, key) {
   if (key === 'name' || key === 'game') return p[key] || '';
@@ -793,7 +831,7 @@ function sortByGrowth(key) {
   renderTable();
 }
 function updateStats(list) {
-  document.getElementById('statPlayers').textContent = players.length;
+  document.getElementById('statPlayers').textContent = roster().length;
   const xF   = numSum(list, 'xFollowers');
   const ytS  = numSum(list, 'ytSubscribers');
   const ytV  = numSum(list, 'ytViews');
