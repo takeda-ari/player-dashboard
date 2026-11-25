@@ -107,6 +107,38 @@
   .links-cell { display: flex; align-items: center; gap: 3px; }
   .action-cell { opacity: 0; transition: opacity 0.15s; white-space: nowrap; }
   tbody tr:hover .action-cell { opacity: 1; }
+  /* ─── 推移比較 ─── */
+  .delta { display: block; font-size: 11px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+  .delta small { font-weight: 500; opacity: 0.85; }
+  .delta.up { color: #1e8e3e; }
+  .delta.down { color: #d93025; }
+  .delta.flat { color: #b0b0b0; font-weight: 500; }
+  .stat-card .delta { font-size: 12px; margin-top: 4px; }
+  .compare-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; background: #fff; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); font-size: 13px; }
+  .compare-bar select { padding: 6px 10px; border: 1.5px solid #ddd; border-radius: 6px; font-size: 13px; }
+  .compare-bar .muted { color: #888; font-size: 12px; }
+  .trend-body { padding: 0 16px 16px; }
+  .trend-sub { font-size: 12px; font-weight: 700; color: #555; margin: 14px 0 8px; }
+  .rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .rank-card { border: 1px solid #eef0f6; border-radius: 8px; padding: 10px 12px; }
+  .rank-card h4 { font-size: 12px; color: #555; margin-bottom: 8px; }
+  .rank-card ol { list-style: none; }
+  .rank-card li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #f0f2f8; font-size: 13px; }
+  .rank-card li:last-child { border-bottom: none; }
+  .rank-card .rk { color: #aaa; width: 18px; display: inline-block; }
+  .rank-card .rv { font-weight: 700; color: #1e8e3e; white-space: nowrap; }
+  .rank-card .rv small { color: #888; font-weight: 500; margin-left: 4px; }
+  .player-link { cursor: pointer; }
+  .player-link:hover { color: #4f8ef7; text-decoration: underline; }
+  .hist-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .hist-table th { background: #f0f2f8; color: #555; font-size: 11px; padding: 8px 10px; text-align: right; white-space: nowrap; }
+  .hist-table th:first-child, .hist-table td:first-child { text-align: left; }
+  .hist-table td { padding: 8px 10px; border-bottom: 1px solid #f0f2f8; text-align: right; white-space: nowrap; }
+  .footnote { font-size: 11px; color: #999; margin-top: 8px; }
+  @media (max-width: 600px) {
+    header, .container { padding-left: 16px; padding-right: 16px; }
+    .toolbar input[type=text] { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -128,13 +160,46 @@
     <span id="syncLabel">設定画面でApps Script URLを入力するとデータが共有されます</span>
     <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="syncNow()">↺ 同期</button>
   </div>
+  <div class="compare-bar">
+    <span>📅 比較基準日</span>
+    <select id="baseDateSelect" onchange="setBaseDate(this.value)"></select>
+    <span>→ 最新 <strong id="latestDateLabel">—</strong></span>
+    <span class="muted" id="compareSpanLabel"></span>
+  </div>
   <div class="stats-bar">
     <div class="stat-card"><div class="label">登録選手数</div><div class="value" id="statPlayers">0</div></div>
-    <div class="stat-card"><div class="label"><span class="tag-x">𝕏</span> 総フォロワー</div><div class="value" id="statXFollow">—</div></div>
-    <div class="stat-card"><div class="label"><span class="tag-yt">▶</span> 総登録者数</div><div class="value" id="statYTSubs">—</div></div>
-    <div class="stat-card"><div class="label"><span class="tag-yt">▶</span> 総再生数</div><div class="value" id="statYTViews">—</div></div>
-    <div class="stat-card"><div class="label"><span class="tag-tw">◆</span> 総フォロワー</div><div class="value" id="statTwFollow">—</div></div>
-    <div class="stat-card"><div class="label">👥 全SNS合計</div><div class="value" id="statTotal">—</div></div>
+    <div class="stat-card"><div class="label"><span class="tag-x">𝕏</span> 総フォロワー</div><div class="value" id="statXFollow">—</div><div class="delta" id="statXFollowD"></div></div>
+    <div class="stat-card"><div class="label"><span class="tag-yt">▶</span> 総登録者数</div><div class="value" id="statYTSubs">—</div><div class="delta" id="statYTSubsD"></div></div>
+    <div class="stat-card"><div class="label"><span class="tag-yt">▶</span> 総再生数</div><div class="value" id="statYTViews">—</div><div class="delta" id="statYTViewsD"></div></div>
+    <div class="stat-card"><div class="label"><span class="tag-tw">◆</span> 総フォロワー</div><div class="value" id="statTwFollow">—</div><div class="delta" id="statTwFollowD"></div></div>
+    <div class="stat-card"><div class="label">👥 全SNS合計</div><div class="value" id="statTotal">—</div><div class="delta" id="statTotalD"></div></div>
+  </div>
+  <div class="game-breakdown">
+    <div class="game-breakdown-header" onclick="toggleTrend()">
+      <h3>📈 推移・伸びランキング</h3>
+      <span id="trendArrow">▲</span>
+    </div>
+    <div class="game-breakdown-body open" id="trendBody">
+      <div class="trend-body">
+        <div class="trend-sub">取得日ごとの合計</div>
+        <div style="overflow-x:auto">
+          <table class="game-table">
+            <thead><tr>
+              <th>取得日</th><th>人数</th>
+              <th><span class="tag-x">𝕏</span> フォロワー</th>
+              <th><span class="tag-yt">▶</span> 登録者数</th>
+              <th><span class="tag-yt">▶</span> 再生数</th>
+              <th><span class="tag-tw">◆</span> フォロワー</th>
+              <th>合計</th>
+            </tr></thead>
+            <tbody id="snapshotTableBody"></tbody>
+          </table>
+        </div>
+        <div class="trend-sub" id="rankTitle">伸びランキング</div>
+        <div class="rank-grid" id="rankGrid"></div>
+        <div class="footnote">※ 増加率ランキングは基準日時点で1,000以上のアカウントが対象。同じYouTubeチャンネルを共有する選手（例: Naruo / Enty）は合計では1回だけ数えます。𝕏フォロワーは手動入力のため自動では更新されません。</div>
+      </div>
+    </div>
   </div>
   <div class="game-breakdown">
     <div class="game-breakdown-header" onclick="toggleBreakdown()">
@@ -163,6 +228,14 @@
     <input type="text" id="searchInput" placeholder="🔍 選手名・アカウントで検索..." oninput="renderTable()">
     <select id="gameFilter" onchange="renderTable()">
       <option value="">🎮 全ゲーム</option>
+    </select>
+    <select id="growthSort" onchange="sortByGrowth(this.value)">
+      <option value="">📈 伸びで並び替え</option>
+      <option value="g:ytSubscribers">▶ 登録者 増加数</option>
+      <option value="gp:ytSubscribers">▶ 登録者 増加率</option>
+      <option value="g:ytViews">▶ 再生数 増加数</option>
+      <option value="g:twitchFollowers">◆ フォロワー 増加数</option>
+      <option value="gp:twitchFollowers">◆ フォロワー 増加率</option>
     </select>
     <button class="btn btn-primary" onclick="openAddPlayer()">＋ 選手を追加</button>
     <button class="btn btn-secondary" onclick="openImport()">📥 CSVインポート</button>
@@ -281,6 +354,16 @@
     </div>
   </div>
 </div>
+<!-- History Modal -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal" style="width:680px">
+    <h2 id="historyTitle">推移</h2>
+    <div style="overflow-x:auto"><table class="hist-table" id="historyTable"></table></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('historyModal')">閉じる</button>
+    </div>
+  </div>
+</div>
 <!-- Import Modal -->
 <div class="modal-overlay" id="importModal">
   <div class="modal">
@@ -336,7 +419,176 @@ function fmtDate(iso) {
   return `<span class="last-updated">${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}</span>`;
 }
 function numVal(n) { return (!n || n === 'null') ? -1 : (parseInt(n) || -1); }
-function numSum(arr, key) { return arr.reduce((s,p) => s + (parseInt(p[key])||0), 0); }
+// 同じYouTubeチャンネルを共有する選手は1回だけ数える
+const YT_KEYS = new Set(['ytSubscribers', 'ytViews', 'ytVideos']);
+function numSum(arr, key) {
+  const seenCh = new Set();
+  return arr.reduce((s,p) => {
+    if (YT_KEYS.has(key) && p.ytChannel && p.ytChannel !== 'null') {
+      if (seenCh.has(p.ytChannel)) return s;
+      seenCh.add(p.ytChannel);
+    }
+    return s + (parseInt(p[key])||0);
+  }, 0);
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ─── History / 推移 ──────────────────────────────────────────
+let allRows = [];        // シートの全行（スナップショットの積み重ね）
+let history = {};        // id -> { 'YYYY-MM-DD': row }
+let snapshotDates = [];  // 昇順
+let baseDate = '';       // 比較基準日（'' = 比較なし）
+const pad2 = n => String(n).padStart(2, '0');
+function dateKey(iso) {
+  if (!iso || iso === 'null') return null;
+  const d = new Date(iso);
+  if (isNaN(d)) return null;
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+function ts(iso) { const t = new Date(iso || 0).getTime(); return isNaN(t) ? 0 : t; }
+function latestDate() { return snapshotDates[snapshotDates.length - 1] || ''; }
+function ingest(rows) {
+  allRows = rows.filter(r => r && r.id);
+  history = {};
+  const latest = {};
+  const order = [];
+  allRows.forEach(r => {
+    const k = dateKey(r.lastUpdated);
+    if (k) {
+      const h = history[r.id] || (history[r.id] = {});
+      if (!h[k] || ts(r.lastUpdated) >= ts(h[k].lastUpdated)) h[k] = r;
+    }
+    if (!latest[r.id]) order.push(r.id);
+    if (!latest[r.id] || ts(r.lastUpdated) >= ts(latest[r.id].lastUpdated)) latest[r.id] = r;
+  });
+  const seenNames = new Set();
+  players = order.map(id => ({ ...latest[id] })).filter(p => {
+    const nameKey = (p.name || '').trim().toLowerCase();
+    if (nameKey && seenNames.has(nameKey)) return false;
+    if (nameKey) seenNames.add(nameKey);
+    return true;
+  });
+  snapshotDates = [...new Set(Object.values(history).flatMap(h => Object.keys(h)))].sort();
+  const older = snapshotDates.slice(0, -1);
+  if (!older.includes(baseDate)) baseDate = older[0] || '';
+  renderCompareBar();
+}
+function renderCompareBar() {
+  const sel = document.getElementById('baseDateSelect');
+  const older = snapshotDates.slice(0, -1);
+  sel.innerHTML = older.length
+    ? older.map(d => `<option value="${d}"${d===baseDate?' selected':''}>${d}</option>`).join('') + `<option value=""${!baseDate?' selected':''}>比較しない</option>`
+    : '<option value="">比較データなし</option>';
+  const ld = latestDate();
+  document.getElementById('latestDateLabel').textContent = ld || '—';
+  let span = '';
+  if (baseDate && ld) {
+    const days = Math.round((new Date(ld) - new Date(baseDate)) / 86400000);
+    span = `（${days}日間の変化）`;
+  }
+  document.getElementById('compareSpanLabel').textContent = span;
+  if (ld) document.getElementById('lastFetchMsg').textContent = `最新データ: ${ld}`;
+}
+function setBaseDate(d) { baseDate = d; renderCompareBar(); renderTable(); }
+function baseOf(p) { return baseDate ? ((history[p.id] || {})[baseDate] || null) : null; }
+function deltaOf(p, key) {
+  const b = baseOf(p);
+  if (!b) return null;
+  const a = parseInt(p[key]), c = parseInt(b[key]);
+  if (isNaN(a) || isNaN(c)) return null;
+  return { d: a - c, pct: c > 0 ? (a - c) / c : null, base: c };
+}
+// 基準日にも存在する選手だけで比較（同一選手ベース）
+function sumDelta(list, keys) {
+  if (!baseDate) return null;
+  const pairs = list.map(p => [p, baseOf(p)]).filter(x => x[1]);
+  if (!pairs.length) return null;
+  let cur = 0, base = 0;
+  keys.forEach(k => { cur += numSum(pairs.map(x => x[0]), k); base += numSum(pairs.map(x => x[1]), k); });
+  return { d: cur - base, pct: base > 0 ? (cur - base) / base : null };
+}
+function fmtPct(pct) {
+  if (pct === null || pct === undefined) return '';
+  const v = pct * 100, a = Math.abs(v);
+  if (a === 0) return '±0%';
+  const sign = v > 0 ? '+' : '−';
+  if (a < 0.1) return sign + '0.1%未満';
+  return sign + (a >= 10 ? a.toFixed(0) : a.toFixed(1)) + '%';
+}
+function fmtDelta(o) {
+  if (!o) return '';
+  if (o.d === 0) return '<span class="delta flat">±0</span>';
+  const cls = o.d > 0 ? 'up' : 'down';
+  const sign = o.d > 0 ? '+' : '−';
+  const pct = o.pct !== null ? ` <small>(${fmtPct(o.pct)})</small>` : '';
+  return `<span class="delta ${cls}">${sign}${fmtBase(Math.abs(o.d))}${pct}</span>`;
+}
+function toggleTrend() {
+  const body = document.getElementById('trendBody');
+  body.classList.toggle('open');
+  document.getElementById('trendArrow').textContent = body.classList.contains('open') ? '▲' : '▼';
+}
+function renderTrend(list) {
+  // 取得日ごとの合計
+  const ids = new Set(list.map(p => p.id));
+  const tb = document.getElementById('snapshotTableBody');
+  tb.innerHTML = snapshotDates.slice().reverse().map(d => {
+    const rows = [...ids].map(id => (history[id] || {})[d]).filter(Boolean);
+    const xF = numSum(rows, 'xFollowers'), ytS = numSum(rows, 'ytSubscribers'), ytV = numSum(rows, 'ytViews'), twF = numSum(rows, 'twitchFollowers');
+    const mark = d === latestDate() ? ' <span class="game-badge">最新</span>' : (d === baseDate ? ' <span class="game-badge" style="background:#fff4e5;color:#b06000">基準</span>' : '');
+    return `<tr><td>${d}${mark}</td><td>${rows.length}名</td><td>${fmtNum(xF)}</td><td>${fmtNum(ytS)}</td><td>${fmtNum(ytV)}</td><td>${fmtNum(twF)}</td><td class="total-col">${fmtNum(xF+ytS+twF)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:#aaa">データなし</td></tr>';
+
+  // ランキング
+  const grid = document.getElementById('rankGrid');
+  document.getElementById('rankTitle').textContent = baseDate ? `伸びランキング（${baseDate} → ${latestDate()}）` : '伸びランキング';
+  if (!baseDate) { grid.innerHTML = '<div style="color:#aaa;font-size:13px">比較基準日を選ぶと表示されます。</div>'; return; }
+  const defs = [
+    { title: '<span class="tag-yt">▶</span> 登録者 増加数', key: 'ytSubscribers', mode: 'abs' },
+    { title: '<span class="tag-yt">▶</span> 登録者 増加率', key: 'ytSubscribers', mode: 'pct' },
+    { title: '<span class="tag-tw">◆</span> フォロワー 増加数', key: 'twitchFollowers', mode: 'abs' },
+    { title: '<span class="tag-tw">◆</span> フォロワー 増加率', key: 'twitchFollowers', mode: 'pct' },
+    { title: '<span class="tag-yt">▶</span> 再生数 増加数', key: 'ytViews', mode: 'abs' },
+  ];
+  grid.innerHTML = defs.map(def => {
+    const seenCh = new Set();
+    const items = list.map(p => ({ p, o: deltaOf(p, def.key) }))
+      .filter(x => x.o && x.o.d > 0 && (def.mode === 'abs' || (x.o.pct !== null && x.o.base >= 1000)))
+      .sort((a, b) => def.mode === 'abs' ? b.o.d - a.o.d : b.o.pct - a.o.pct)
+      .filter(x => {
+        // 共有YouTubeチャンネルは1件にまとめる
+        if (!YT_KEYS.has(def.key) || !x.p.ytChannel) return true;
+        if (seenCh.has(x.p.ytChannel)) return false;
+        seenCh.add(x.p.ytChannel); return true;
+      })
+      .slice(0, 10);
+    const lis = items.map((x, i) => {
+      const main = def.mode === 'abs' ? '+' + fmtBase(x.o.d) : fmtPct(x.o.pct);
+      const sub  = def.mode === 'abs' ? fmtPct(x.o.pct) : '+' + fmtBase(x.o.d);
+      return `<li><span><span class="rk">${i+1}</span><span class="player-link" onclick="openHistory('${esc(x.p.id)}')">${esc(x.p.name)}</span></span><span class="rv">${main}<small>${sub}</small></span></li>`;
+    }).join('') || '<li style="color:#aaa">該当なし</li>';
+    return `<div class="rank-card"><h4>${def.title}</h4><ol>${lis}</ol></div>`;
+  }).join('');
+}
+function openHistory(id) {
+  const p = players.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('historyTitle').textContent = `📈 ${p.name} の推移`;
+  const h = history[id] || {};
+  const dates = Object.keys(h).sort().reverse();
+  const keys = ['xFollowers', 'ytSubscribers', 'ytViews', 'ytVideos', 'twitchFollowers'];
+  const rows = dates.map((d, i) => {
+    const r = h[d], prev = h[dates[i+1]];
+    const cells = keys.map(k => {
+      let dl = '';
+      if (prev) { const a = parseInt(r[k]), c = parseInt(prev[k]); if (!isNaN(a) && !isNaN(c)) dl = fmtDelta({ d: a - c, pct: c > 0 ? (a - c) / c : null }); }
+      return `<td>${fmt(r[k])}${dl}</td>`;
+    }).join('');
+    return `<tr><td>${d}</td>${cells}</tr>`;
+  }).join('');
+  document.getElementById('historyTable').innerHTML = `<thead><tr><th>取得日</th><th><span class="tag-x">𝕏</span> フォロワー</th><th><span class="tag-yt">▶</span> 登録者</th><th><span class="tag-yt">▶</span> 再生数</th><th><span class="tag-yt">▶</span> 動画数</th><th><span class="tag-tw">◆</span> フォロワー</th></tr></thead><tbody>${rows}</tbody>`;
+  document.getElementById('historyModal').classList.add('open');
+}
 
 // ─── Sync ────────────────────────────────────────────────────
 function setSyncStatus(status, label) {
@@ -347,7 +599,7 @@ function setSyncStatus(status, label) {
 async function loadPlayers() {
   const url = settings.appsScriptUrl;
   if (!url) {
-    players = JSON.parse(localStorage.getItem('sns_players_local') || '[]');
+    ingest(JSON.parse(localStorage.getItem('sns_players_local') || '[]'));
     setSyncStatus('gray', 'ローカル保存モード（Apps Script URL未設定）');
     return;
   }
@@ -356,21 +608,12 @@ async function loadPlayers() {
     const res = await fetch(url, { cache: 'no-cache' });
     const data = await res.json();
     if (Array.isArray(data)) {
-      // IDと名前の両方で重複排除
-      const seenIds = new Set();
-      const seenNames = new Set();
-      players = data.filter(p => {
-        if (!p.id || seenIds.has(p.id)) return false;
-        const nameKey = (p.name || '').trim().toLowerCase();
-        if (nameKey && seenNames.has(nameKey)) return false;
-        seenIds.add(p.id);
-        if (nameKey) seenNames.add(nameKey);
-        return true;
-      });
-      setSyncStatus('ok', `Google Sheetsと同期済み（${players.length}名）`);
+      // 選手ごとに最新の行を採用し、それ以前の行は推移データとして保持
+      ingest(data);
+      setSyncStatus('ok', `Google Sheetsと同期済み（${players.length}名・取得日${snapshotDates.length}回分）`);
     } else { throw new Error(data.error || '不明なエラー'); }
   } catch (e) {
-    players = JSON.parse(localStorage.getItem('sns_players_local') || '[]');
+    ingest(JSON.parse(localStorage.getItem('sns_players_local') || '[]'));
     setSyncStatus('orange', 'Sheets接続エラー。ローカルデータを表示中。');
   }
 }
@@ -419,25 +662,29 @@ function renderBreakdown() {
     const ytV = numSum(group, 'ytViews');
     const twF = numSum(group, 'twitchFollowers');
     const tot = xF + ytS + twF;
-    totalX += xF; totalYTS += ytS; totalYTV += ytV; totalTW += twF; totalAll += tot; totalCount += group.length;
+    totalCount += group.length;
     return `<tr>
-      <td><span class="game-badge">${game}</span></td>
+      <td><span class="game-badge">${esc(game)}</span></td>
       <td>${group.length}名</td>
-      <td>${fmtNum(xF)||'—'}</td>
-      <td>${fmtNum(ytS)||'—'}</td>
-      <td>${fmtNum(ytV)||'—'}</td>
-      <td>${fmtNum(twF)||'—'}</td>
-      <td class="total-col">${fmtNum(tot)||'—'}</td>
+      <td>${fmtNum(xF)||'—'}${fmtDelta(sumDelta(group, ['xFollowers']))}</td>
+      <td>${fmtNum(ytS)||'—'}${fmtDelta(sumDelta(group, ['ytSubscribers']))}</td>
+      <td>${fmtNum(ytV)||'—'}${fmtDelta(sumDelta(group, ['ytViews']))}</td>
+      <td>${fmtNum(twF)||'—'}${fmtDelta(sumDelta(group, ['twitchFollowers']))}</td>
+      <td class="total-col">${fmtNum(tot)||'—'}${fmtDelta(sumDelta(group, ['xFollowers','ytSubscribers','twitchFollowers']))}</td>
     </tr>`;
   }).join('');
+  // 合計はチャンネル共有の重複を除くため全体から再計算
+  totalX = numSum(players, 'xFollowers'); totalYTS = numSum(players, 'ytSubscribers');
+  totalYTV = numSum(players, 'ytViews'); totalTW = numSum(players, 'twitchFollowers');
+  totalAll = totalX + totalYTS + totalTW;
   tfoot.innerHTML = `<tr>
     <td>合計</td>
     <td>${totalCount}名</td>
-    <td>${fmtNum(totalX)||'—'}</td>
-    <td>${fmtNum(totalYTS)||'—'}</td>
-    <td>${fmtNum(totalYTV)||'—'}</td>
-    <td>${fmtNum(totalTW)||'—'}</td>
-    <td class="total-col">${fmtNum(totalAll)||'—'}</td>
+    <td>${fmtNum(totalX)||'—'}${fmtDelta(sumDelta(players, ['xFollowers']))}</td>
+    <td>${fmtNum(totalYTS)||'—'}${fmtDelta(sumDelta(players, ['ytSubscribers']))}</td>
+    <td>${fmtNum(totalYTV)||'—'}${fmtDelta(sumDelta(players, ['ytViews']))}</td>
+    <td>${fmtNum(totalTW)||'—'}${fmtDelta(sumDelta(players, ['twitchFollowers']))}</td>
+    <td class="total-col">${fmtNum(totalAll)||'—'}${fmtDelta(sumDelta(players, ['xFollowers','ytSubscribers','twitchFollowers']))}</td>
   </tr>`;
 }
 
@@ -462,8 +709,8 @@ function renderTable() {
   });
   if (sortKey) {
     filtered.sort((a, b) => {
-      const av = (sortKey === 'name' || sortKey === 'game') ? (a[sortKey]||'') : numVal(a[sortKey]);
-      const bv = (sortKey === 'name' || sortKey === 'game') ? (b[sortKey]||'') : numVal(b[sortKey]);
+      const av = sortVal(a, sortKey);
+      const bv = sortVal(b, sortKey);
       if (av < bv) return sortAsc ? -1 : 1;
       if (av > bv) return sortAsc ? 1 : -1;
       return 0;
@@ -480,13 +727,13 @@ function renderTable() {
       const ytLink = p.ytChannel && p.ytChannel !== 'null'   ? `<a href="https://www.youtube.com/channel/${p.ytChannel}" target="_blank" class="platform-link link-yt">▶</a>` : `<span class="link-none"></span>`;
       const twLink = p.twitchName && p.twitchName !== 'null' ? `<a href="https://www.twitch.tv/${p.twitchName}" target="_blank" class="platform-link link-tw">◆</a>` : `<span class="link-none"></span>`;
       return `<tr>
-        <td><strong>${i+1}. ${p.name}</strong></td>
-        <td>${p.game && p.game !== 'null' ? `<span class="game-badge">${p.game}</span>` : '<span class="na">—</span>'}</td>
-        <td class="num">${fmt(p.xFollowers)}</td>
-        <td class="num">${fmt(p.ytSubscribers)}</td>
-        <td class="num">${fmt(p.ytViews)}</td>
-        <td class="num">${fmt(p.ytVideos)}</td>
-        <td class="num">${fmt(p.twitchFollowers)}</td>
+        <td><strong class="player-link" title="推移を見る" onclick="openHistory('${esc(p.id)}')">${i+1}. ${esc(p.name)}</strong></td>
+        <td>${p.game && p.game !== 'null' ? `<span class="game-badge">${esc(p.game)}</span>` : '<span class="na">—</span>'}</td>
+        <td class="num">${fmt(p.xFollowers)}${fmtDelta(deltaOf(p,'xFollowers'))}</td>
+        <td class="num">${fmt(p.ytSubscribers)}${fmtDelta(deltaOf(p,'ytSubscribers'))}</td>
+        <td class="num">${fmt(p.ytViews)}${fmtDelta(deltaOf(p,'ytViews'))}</td>
+        <td class="num">${fmt(p.ytVideos)}${fmtDelta(deltaOf(p,'ytVideos'))}</td>
+        <td class="num">${fmt(p.twitchFollowers)}${fmtDelta(deltaOf(p,'twitchFollowers'))}</td>
         <td><div class="links-cell">${xLink}${ytLink}${twLink}</div></td>
         <td>${fmtDate(p.lastUpdated)}</td>
         <td class="action-cell">
@@ -497,13 +744,26 @@ function renderTable() {
     }).join('');
   }
   updateStats(filtered);
+  renderTrend(filtered);
+}
+function sortVal(p, key) {
+  if (key === 'name' || key === 'game') return p[key] || '';
+  if (key.startsWith('gp:')) { const o = deltaOf(p, key.slice(3)); return (o && o.pct !== null) ? o.pct : -Infinity; }
+  if (key.startsWith('g:'))  { const o = deltaOf(p, key.slice(2)); return o ? o.d : -Infinity; }
+  return numVal(p[key]);
 }
 function sortBy(key) {
   if (sortKey === key) { sortAsc = !sortAsc; }
   else { sortKey = key; sortAsc = (key === 'name' || key === 'game'); }
+  document.getElementById('growthSort').value = '';
   document.querySelectorAll('.sort-indicator').forEach(el => el.textContent = '');
   const el = document.getElementById('sort-' + key);
   if (el) el.textContent = sortAsc ? '▲' : '▼';
+  renderTable();
+}
+function sortByGrowth(key) {
+  document.querySelectorAll('.sort-indicator').forEach(el => el.textContent = '');
+  sortKey = key || null; sortAsc = false;
   renderTable();
 }
 function updateStats(list) {
@@ -517,6 +777,11 @@ function updateStats(list) {
   document.getElementById('statYTViews').textContent  = ytV  ? fmtNum(ytV) : '—';
   document.getElementById('statTwFollow').textContent = twF  ? fmtNum(twF) : '—';
   document.getElementById('statTotal').textContent    = (xF+ytS+twF) ? fmtNum(xF+ytS+twF) : '—';
+  document.getElementById('statXFollowD').innerHTML  = fmtDelta(sumDelta(list, ['xFollowers']));
+  document.getElementById('statYTSubsD').innerHTML   = fmtDelta(sumDelta(list, ['ytSubscribers']));
+  document.getElementById('statYTViewsD').innerHTML  = fmtDelta(sumDelta(list, ['ytViews']));
+  document.getElementById('statTwFollowD').innerHTML = fmtDelta(sumDelta(list, ['twitchFollowers']));
+  document.getElementById('statTotalD').innerHTML    = fmtDelta(sumDelta(list, ['xFollowers','ytSubscribers','twitchFollowers']));
 }
 
 // ─── Settings ─────────────────────────────────────────────────
@@ -662,10 +927,10 @@ async function fetchAllData() {
   }
   label.textContent = '保存中...';
   await savePlayers();
+  // 今回の取得結果を推移データに追加
+  ingest(allRows.concat(players.map(p => ({ ...p }))));
   prog.style.display = 'none';
   document.getElementById('fetchBtn').disabled = false;
-  const now = new Date();
-  document.getElementById('lastFetchMsg').textContent = `最終更新: ${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
   isFetching = false;
   renderTable();
