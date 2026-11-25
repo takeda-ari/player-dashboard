@@ -395,9 +395,11 @@ let twitchToken = null;
 let sortKey = null;
 let sortAsc = true;
 let isFetching = false;
+// 日本語の単位（万・億）で表示。100未満は小数1桁、それ以上は整数。末尾の .0 は省く
 function fmtBase(num) {
-  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
-  if (num >= 1000)    return (num / 1000).toFixed(1) + 'K';
+  const unit = (v, u) => (v < 100 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v).toLocaleString()) + u;
+  if (num >= 100000000) return unit(num / 100000000, '億');
+  if (num >= 10000)     return unit(num / 10000, '万');
   return num.toLocaleString();
 }
 function fmt(n) {
