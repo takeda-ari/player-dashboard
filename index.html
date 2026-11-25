@@ -197,7 +197,7 @@
         </div>
         <div class="trend-sub" id="rankTitle">伸びランキング</div>
         <div class="rank-grid" id="rankGrid"></div>
-        <div class="footnote">※ 増加率ランキングは基準日時点で1,000以上のアカウントが対象。同じYouTubeチャンネルを共有する選手（例: Naruo / Enty）は合計では1回だけ数えます。𝕏フォロワーは手動入力のため自動では更新されません。</div>
+        <div class="footnote">※ 増加率ランキングは基準日時点で1,000以上のアカウントが対象。同じYouTubeチャンネルを共有する選手（例: Naruo / Enty）は合計では1回だけ数えます。𝕏フォロワーは手動入力のため、シートで最新の行を書き換えたときだけ伸びが出ます。</div>
       </div>
     </div>
   </div>
@@ -231,6 +231,8 @@
     </select>
     <select id="growthSort" onchange="sortByGrowth(this.value)">
       <option value="">📈 伸びで並び替え</option>
+      <option value="g:xFollowers">𝕏 フォロワー 増加数</option>
+      <option value="gp:xFollowers">𝕏 フォロワー 増加率</option>
       <option value="g:ytSubscribers">▶ 登録者 増加数</option>
       <option value="gp:ytSubscribers">▶ 登録者 増加率</option>
       <option value="g:ytViews">▶ 再生数 増加数</option>
@@ -546,6 +548,8 @@ function renderTrend(list) {
   document.getElementById('rankTitle').textContent = baseDate ? `伸びランキング（${baseDate} → ${latestDate()}）` : '伸びランキング';
   if (!baseDate) { grid.innerHTML = '<div style="color:#aaa;font-size:13px">比較基準日を選ぶと表示されます。</div>'; return; }
   const defs = [
+    { title: '<span class="tag-x">𝕏</span> フォロワー 増加数', key: 'xFollowers', mode: 'abs' },
+    { title: '<span class="tag-x">𝕏</span> フォロワー 増加率', key: 'xFollowers', mode: 'pct' },
     { title: '<span class="tag-yt">▶</span> 登録者 増加数', key: 'ytSubscribers', mode: 'abs' },
     { title: '<span class="tag-yt">▶</span> 登録者 増加率', key: 'ytSubscribers', mode: 'pct' },
     { title: '<span class="tag-tw">◆</span> フォロワー 増加数', key: 'twitchFollowers', mode: 'abs' },
