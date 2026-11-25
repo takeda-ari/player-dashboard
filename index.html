@@ -617,16 +617,36 @@ async function loadPlayers() {
     setSyncStatus('orange', 'Sheets接続エラー。ローカルデータを表示中。');
   }
 }
+// 保存用の行: 在籍選手の過去の行（1日1行）＋現在の状態。
+// clearAll でシートを消してから書き直すため、履歴も必ず一緒に書き戻す。
+function rowsForSave() {
+  const ids = new Set(players.map(p => p.id));
+  const byKey = new Map();
+  Object.entries(history).forEach(([id, h]) => {
+    if (!ids.has(id)) return;
+    Object.entries(h).forEach(([d, r]) => byKey.set(`${id}|${d}`, r));
+  });
+  players.forEach(p => byKey.set(`${p.id}|${dateKey(p.lastUpdated) || '9999-99-99'}`, p));
+  const order = new Map(players.map((p, i) => [p.id, i]));
+  return [...byKey.entries()]
+    .sort(([a], [b]) => {
+      const [ia, da] = a.split('|'), [ib, db] = b.split('|');
+      return da < db ? -1 : da > db ? 1 : order.get(ia) - order.get(ib);
+    })
+    .map(([, r]) => r);
+}
 async function savePlayers() {
-  localStorage.setItem('sns_players_local', JSON.stringify(players));
+  const rows = rowsForSave();
+  localStorage.setItem('sns_players_local', JSON.stringify(rows));
   const url = settings.appsScriptUrl;
   if (!url) return;
+  if (!rows.length) { setSyncStatus('orange', '保存するデータがありません（保存を中止）'); return; }
   setSyncStatus('syncing', '保存中...');
   try {
     await fetch(`${url}?action=clearAll&t=${Date.now()}`, { cache: 'no-cache', mode: 'no-cors' });
-    const BATCH = 5;
-    for (let i = 0; i < players.length; i += BATCH) {
-      const batch = players.slice(i, i + BATCH);
+    const BATCH = 10;
+    for (let i = 0; i < rows.length; i += BATCH) {
+      const batch = rows.slice(i, i + BATCH);
       const data = encodeURIComponent(JSON.stringify(batch));
       await fetch(`${url}?action=addBatch&data=${data}&t=${Date.now()}`, { cache: 'no-cache', mode: 'no-cors' });
     }
