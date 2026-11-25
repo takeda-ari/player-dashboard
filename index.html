@@ -532,7 +532,15 @@ function sumDelta(list, keys) {
   const pairs = list.map(p => [p, baseOf(p)]).filter(x => x[1]);
   if (!pairs.length) return null;
   let cur = 0, base = 0;
-  keys.forEach(k => { cur += numSum(pairs.map(x => x[0]), k); base += numSum(pairs.map(x => x[1]), k); });
+  // 基準日と最新の両方に数字があるアカウントだけで比較（あとから入力した数字を「伸び」にしない）
+  const has = (r, k) => r[k] !== null && r[k] !== undefined && r[k] !== '' && !isNaN(parseInt(r[k]));
+  let compared = 0;
+  keys.forEach(k => {
+    const both = pairs.filter(([a, b]) => has(a, k) && has(b, k));
+    compared += both.length;
+    cur += numSum(both.map(x => x[0]), k); base += numSum(both.map(x => x[1]), k);
+  });
+  if (!compared) return null;
   return { d: cur - base, pct: base > 0 ? (cur - base) / base : null };
 }
 function fmtPct(pct) {
