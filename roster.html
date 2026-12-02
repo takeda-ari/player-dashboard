@@ -438,6 +438,20 @@ async function load() {
   if (D.accessError) notice(D.accessError + '。料金は表示されません。');
   document.getElementById('foot').textContent = D.updated ? `SNS数値は ${D.updated} 時点のものです。` : '';
   render();
+  loadImages();
+}
+
+// アイコンは別リクエストで後から読み込む（先に数字を表示するため）
+async function loadImages() {
+  if (!PLAYERS.some(p => p.imageId && !p.image)) return;
+  const url = SRC ? SRC.replace(/\.json$/, '-images.json') : ROSTER_API_URL + '?action=images';
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    const imgs = (await res.json()).images || {};
+    let n = 0;
+    PLAYERS.forEach(p => { if (!p.image && imgs[p.imageId]) { p.image = imgs[p.imageId]; n++; } });
+    if (n) render();
+  } catch (e) { /* アイコンが取れなくても頭文字で表示を続ける */ }
 }
 
 window.addEventListener('hashchange', () => { filter = 'all'; if (!location.hash.startsWith('#list-')) openDrawer(false); if (D) render(); window.scrollTo(0, 0); });

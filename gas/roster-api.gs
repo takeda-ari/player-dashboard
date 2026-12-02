@@ -20,13 +20,18 @@ const SPREADSHEET_ID = '1bG1R-Cl9d0z1o4Py92rrdanJEFNZPY4LSp02xI0dXPU';
 const CACHE_SECONDS = 300; // 公開データは5分キャッシュ（料金は毎回シートを見る）
 const TREND_POINTS = 8;    // 推移グラフに使う直近の取得回数
 const TZ = 'Asia/Tokyo';
+// 選手アイコン（icon_{ゲーム}_{名前}.png）を置いている Drive フォルダ。サブフォルダも探す
+const ICON_FOLDER_ID = '1y5PmgrWIkzimd1XkhFYoG_qdRTSllpSw';
+const ICON_CACHE_SECONDS = 21600; // アイコンの一覧と縮小画像は6時間キャッシュ
 
 function doGet(e) {
-  const key = String((e && e.parameter && e.parameter.key) || '').trim();
+  const p = (e && e.parameter) || {};
+  const key = String(p.key || '').trim();
   let out;
   try {
     const base = getPublicData_();
-    out = key ? withPrices_(base, key) : base;
+    if (p.action === 'images') out = getImages_(base);
+    else out = key ? withPrices_(base, key) : base;
   } catch (err) {
     out = { error: String((err && err.message) || err) };
   }
@@ -38,11 +43,11 @@ function doGet(e) {
 
 function getPublicData_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('public-v1');
+  const hit = cache.get('public-v2');
   if (hit) return JSON.parse(hit);
   const data = buildPublicData_();
   const s = JSON.stringify(data);
-  if (s.length < 95000) cache.put('public-v1', s, CACHE_SECONDS);
+  if (s.length < 95000) cache.put('public-v2', s, CACHE_SECONDS);
   return data;
 }
 
@@ -63,6 +68,7 @@ function buildPublicData_() {
     if (!h[d] || time_(r.lastUpdated) >= time_(h[d].lastUpdated)) h[d] = r;
   });
 
+  const icons = iconIndex_();
   let latestDate = '';
   const players = roster
     .filter(r => str_(r['選手ID']) && isTrue_(r['公開']))
@@ -82,6 +88,7 @@ function buildPublicData_() {
         rank: str_(r['ランク']).toUpperCase(),
         order: num_(r['表示順']),
         image: str_(r['画像URL']),
+        imageId: str_(r['画像URL']) ? '' : findIcon_(icons, r['画像ファイル名'], str_(r['表示名']) || str_(last.name)),
         intro: str_(r['紹介文']),
         x: num_(last.xFollowers),
         yt: num_(last.ytSubscribers),
@@ -151,6 +158,66 @@ function withPrices_(base, key) {
   return Object.assign({}, base, { plans: plans, access: { client: str_(row['クライアント名']), rate: rate } });
 }
 
+/* ---------- アイコン画像 ---------- */
+
+// フォルダ内の画像を「icon_ を除いた小文字のファイル名（拡張子なし）」→ ファイルID の表にする。
+// 同じ名前が複数あるときは更新日時が新しいほうを使う。
+function iconIndex_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('icons-v1');
+  if (hit) return JSON.parse(hit);
+  const index = {};
+  const walk = folder => {
+    const files = folder.getFiles();
+    while (files.hasNext()) {
+      const f = files.next();
+      if (!/^image\//.test(f.getMimeType())) continue;
+      const k = iconKey_(f.getName());
+      const t = f.getLastUpdated().getTime();
+      if (k && (!index[k] || index[k].t < t)) index[k] = { id: f.getId(), t: t };
+    }
+    const subs = folder.getFolders();
+    while (subs.hasNext()) walk(subs.next());
+  };
+  try { walk(DriveApp.getFolderById(ICON_FOLDER_ID)); } catch (err) { return {}; }
+  const s = JSON.stringify(index);
+  if (s.length < 95000) cache.put('icons-v1', s, ICON_CACHE_SECONDS);
+  return index;
+}
+function iconKey_(name) {
+  return str_(name).toLowerCase().replace(/\.(png|jpe?g|webp|gif)$/, '').replace(/^icon_/, '');
+}
+// 「画像ファイル名」列があればそれを使い、なければ表示名と末尾が一致するファイルを探す
+function findIcon_(icons, fileName, displayName) {
+  const explicit = iconKey_(fileName);
+  if (explicit) return icons[explicit] ? icons[explicit].id : '';
+  const n = str_(displayName).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!n) return '';
+  const k = Object.keys(icons).find(k => k.split('_').pop().replace(/[^a-z0-9]/g, '') === n);
+  return k ? icons[k].id : '';
+}
+// 公開選手のアイコンを Drive のサムネイル（縮小画像）にして data URL で返す。
+// Drive の共有設定は変えずに済む。
+function getImages_(base) {
+  const cache = CacheService.getScriptCache();
+  const out = {};
+  base.players.forEach(p => {
+    if (!p.imageId || out[p.imageId]) return;
+    const ck = 'img-' + p.imageId;
+    let url = cache.get(ck);
+    if (!url) {
+      try {
+        const blob = DriveApp.getFileById(p.imageId).getThumbnail();
+        if (!blob) return;
+        url = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+        if (url.length < 95000) cache.put(ck, url, ICON_CACHE_SECONDS);
+      } catch (err) { return; }
+    }
+    out[p.imageId] = url;
+  });
+  return { images: out };
+}
+
 /* ---------- helpers ---------- */
 
 function readTable_(ss, name) {
@@ -191,5 +258,7 @@ function dateKey_(v) {
 function testOutput() {
   const d = buildPublicData_();
   Logger.log('players=%s divisions=%s updated=%s', d.players.length, d.divisions.length, d.updated);
+  const noIcon = d.players.filter(p => !p.image && !p.imageId).map(p => p.name);
+  Logger.log('アイコンあり=%s / アイコンなし: %s', d.players.length - noIcon.length, noIcon.join(', '));
   Logger.log(JSON.stringify(d.players[0], null, 2));
 }
