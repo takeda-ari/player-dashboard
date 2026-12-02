@@ -207,15 +207,28 @@ function getImages_(base) {
     let url = cache.get(ck);
     if (!url) {
       try {
-        const blob = DriveApp.getFileById(p.imageId).getThumbnail();
+        const blob = smallThumb_(p.imageId);
         if (!blob) return;
         url = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
-        if (url.length < 95000) cache.put(ck, url, ICON_CACHE_SECONDS);
       } catch (err) { return; }
+      if (url.length > 95000) return; // 縮小できなかった大きい画像は返さない（ページが重くなるため）
+      cache.put(ck, url, ICON_CACHE_SECONDS);
     }
     out[p.imageId] = url;
   });
   return { images: out };
+}
+
+// Drive が作る縮小画像（thumbnailLink）を一辺 ICON_PX ピクセルで取得する
+const ICON_PX = 240;
+function smallThumb_(id) {
+  const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  const meta = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=thumbnailLink&supportsAllDrives=true', auth);
+  if (meta.getResponseCode() !== 200) return null;
+  const link = JSON.parse(meta.getContentText()).thumbnailLink;
+  if (!link) return null;
+  const res = UrlFetchApp.fetch(link.replace(/=s\d+$/, '') + '=s' + ICON_PX, auth);
+  return res.getResponseCode() === 200 ? res.getBlob() : null;
 }
 
 /* ---------- helpers ---------- */
@@ -260,5 +273,10 @@ function testOutput() {
   Logger.log('players=%s divisions=%s updated=%s', d.players.length, d.divisions.length, d.updated);
   const noIcon = d.players.filter(p => !p.image && !p.imageId).map(p => p.name);
   Logger.log('アイコンあり=%s / アイコンなし: %s', d.players.length - noIcon.length, noIcon.join(', '));
+  const first = d.players.find(p => p.imageId);
+  if (first) {
+    const b = smallThumb_(first.imageId);
+    Logger.log('縮小アイコンの確認（%s）: %s', first.name, b ? Math.round(b.getBytes().length / 1024) + 'KB' : '取得できませんでした');
+  }
   Logger.log(JSON.stringify(d.players[0], null, 2));
 }
