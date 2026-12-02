@@ -293,10 +293,14 @@
     <h2>⚙ 設定</h2>
     <div class="form-section">
       <div class="form-section-title blue">🔗 共有設定（Google Apps Script）</div>
-      <div class="note">Apps Script URLを設定するとチーム全員が同じデータを共有できます。</div>
+      <div class="note">Apps Script URLを設定するとチーム全員が同じデータを共有できます。URLと書き込みキーは管理担当者から受け取ってください（このブラウザにだけ保存されます）。</div>
       <div class="form-group">
         <label>Apps Script デプロイURL</label>
         <input type="text" id="appsScriptUrl" placeholder="https://script.google.com/macros/s/...">
+      </div>
+      <div class="form-group">
+        <label>書き込みキー</label>
+        <input type="password" id="writeSecret" autocomplete="off" placeholder="保存・同期に必要です">
       </div>
     </div>
     <div class="form-section">
@@ -406,7 +410,8 @@
 <script>
 let players = [];
 const DEFAULT_SETTINGS = {
-  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbz73B1qDAasmkmjE4uCH8JMILIaNIV8HTeeRRcZh0NuEYLSWcEmlc0e5b2C3X7Ln0SOOA/exec',
+  appsScriptUrl: '',
+  writeSecret: '',
   ytApiKey: '',
   twitchClientId: '',
   twitchClientSecret: ''
@@ -656,7 +661,7 @@ async function loadPlayers() {
   }
 }
 // 保存用の行: 在籍選手の過去の行（1日1行）＋現在の状態。
-// clearAll でシートを消してから書き直すため、履歴も必ず一緒に書き戻す。
+// シートを丸ごと置き換えるため、履歴も必ず一緒に書き戻す。
 function rowsForSave() {
   const ids = new Set(players.map(p => p.id));
   const byKey = new Map();
@@ -679,19 +684,22 @@ async function savePlayers() {
   const url = settings.appsScriptUrl;
   if (!url) return;
   if (!rows.length) { setSyncStatus('orange', '保存するデータがありません（保存を中止）'); return; }
+  if (!settings.writeSecret) { setSyncStatus('orange', '書き込みキー未設定のためSheetsに保存できません（ローカルには保存済み）'); return; }
   setSyncStatus('syncing', '保存中...');
   try {
-    await fetch(`${url}?action=clearAll&t=${Date.now()}`, { cache: 'no-cache', mode: 'no-cors' });
-    const BATCH = 10;
-    for (let i = 0; i < rows.length; i += BATCH) {
-      const batch = rows.slice(i, i + BATCH);
-      const data = encodeURIComponent(JSON.stringify(batch));
-      await fetch(`${url}?action=addBatch&data=${data}&t=${Date.now()}`, { cache: 'no-cache', mode: 'no-cors' });
-    }
+    // text/plain で送るとプリフライトなしで Apps Script に届き、結果も読める
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret: settings.writeSecret, rows }),
+      cache: 'no-cache'
+    });
+    const result = await res.json();
+    if (!result.ok) throw new Error(result.error || '不明なエラー');
     // シート再読み込みしない（重複データが戻ってくるのを防ぐ）
     setSyncStatus('ok', `Google Sheetsと同期済み（${roster().length}名）`);
   } catch (e) {
-    setSyncStatus('orange', '保存エラー（ローカルには保存済み）');
+    setSyncStatus('orange', `保存エラー: ${e.message}（ローカルには保存済み）`);
   }
 }
 async function syncNow() {
@@ -859,6 +867,7 @@ function updateStats(list) {
 // ─── Settings ─────────────────────────────────────────────────
 function openSettings() {
   document.getElementById('appsScriptUrl').value      = settings.appsScriptUrl || '';
+  document.getElementById('writeSecret').value        = settings.writeSecret || '';
   document.getElementById('ytApiKey').value           = settings.ytApiKey || '';
   document.getElementById('twitchClientId').value     = settings.twitchClientId || '';
   document.getElementById('twitchClientSecret').value = settings.twitchClientSecret || '';
@@ -866,6 +875,7 @@ function openSettings() {
 }
 async function saveSettings() {
   settings.appsScriptUrl      = document.getElementById('appsScriptUrl').value.trim();
+  settings.writeSecret        = document.getElementById('writeSecret').value.trim();
   settings.ytApiKey           = document.getElementById('ytApiKey').value.trim();
   settings.twitchClientId     = document.getElementById('twitchClientId').value.trim();
   settings.twitchClientSecret = document.getElementById('twitchClientSecret').value.trim();
