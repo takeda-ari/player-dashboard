@@ -219,16 +219,21 @@ function getImages_(base) {
   return { images: out };
 }
 
-// Drive が作る縮小画像（thumbnailLink）を一辺 ICON_PX ピクセルで取得する
-const ICON_PX = 240;
+// Drive が作る縮小画像（thumbnailLink）を WebP で取得する。
+// キャッシュに入る大きさ（約70KB以下）になるまでサイズを下げて試す。
+const ICON_SIZES = ['=s200-rw', '=s140-rw', '=s200'];
 function smallThumb_(id) {
   const auth = { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
   const meta = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=thumbnailLink&supportsAllDrives=true', auth);
   if (meta.getResponseCode() !== 200) return null;
   const link = JSON.parse(meta.getContentText()).thumbnailLink;
   if (!link) return null;
-  const res = UrlFetchApp.fetch(link.replace(/=s\d+$/, '') + '=s' + ICON_PX, auth);
-  return res.getResponseCode() === 200 ? res.getBlob() : null;
+  const base = link.replace(/=s\d+[^/]*$/, '');
+  for (const opt of ICON_SIZES) {
+    const res = UrlFetchApp.fetch(base + opt, auth);
+    if (res.getResponseCode() === 200 && res.getBlob().getBytes().length < 70000) return res.getBlob();
+  }
+  return null;
 }
 
 /* ---------- helpers ---------- */
