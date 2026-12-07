@@ -27,6 +27,13 @@ const PRICE_SHEET_ID = '1cR31lKZdqGsqaDMt0MrcNbeOK0HWnGAJe6d8VmN87Co';
 const PRICE_FIRST_ROW = 4; // 4行目から選手データ
 const PRICE_X_COL = 'D';
 
+// タイアップ案件の管理表。「FYxx_案件一覧」タブ（7行目から）を読み、選手ごとの受注件数を数える。
+// 年度は6月始まり（FY27 = 2026年6月〜2027年5月）。
+const DEAL_SHEET_ID = '1icEOLek4hd2MX8WI5US1iqn5lUN5tInN2s08F3al_qw';
+const DEAL_FIRST_ROW = 7;
+const HOT_MONTHS = 3; // 直近何か月（今月を含む。先の予定も含む）
+const HOT_MIN = 3;    // その間の受注が何件以上で HOT にするか
+
 // アイコンを探すフォルダ（サブフォルダも含む）。同じ名前のファイルは上のフォルダを優先する。
 const ICON_FOLDER_IDS = [
   '1y5PmgrWIkzimd1XkhFYoG_qdRTSllpSw', // 選手アイコン
@@ -56,11 +63,11 @@ function doGet(e) {
 
 function getPublicData_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('public-v2');
+  const hit = cache.get('public-v3');
   if (hit) return JSON.parse(hit);
   const data = buildPublicData_();
   const s = JSON.stringify(data);
-  if (s.length < 95000) cache.put('public-v2', s, CACHE_SECONDS);
+  if (s.length < 95000) cache.put('public-v3', s, CACHE_SECONDS);
   return data;
 }
 
@@ -82,6 +89,7 @@ function buildPublicData_() {
   });
 
   const icons = iconIndex_();
+  const deals = dealStats_();
   let latestDate = '';
   const players = roster
     .filter(r => str_(r['選手ID']) && isTrue_(r['公開']))
@@ -101,6 +109,7 @@ function buildPublicData_() {
         rank: str_(r['ランク']).toUpperCase(),
         order: num_(r['表示順']),
         image: str_(r['画像URL']),
+        deals: dealsFor_(deals, [str_(r['表示名']), str_(last.name)].concat(list_(r['案件シートの名前']))),
         imageId: str_(r['画像URL']) ? '' : findIcon_(icons, r['画像ファイル名'], str_(r['表示名']) || str_(last.name)),
         intro: str_(r['紹介文']),
         x: num_(last.xFollowers),
@@ -206,6 +215,52 @@ function colIndex_(letter) {
 // https://x.com/Foo や @Foo や Foo → foo
 function xHandle_(v) {
   return str_(v).replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/^@/, '').toLowerCase();
+}
+
+/* ---------- 案件実績 ---------- */
+
+// 名前（正規化）→ { fy: 今期の受注件数, recent: 直近 HOT_MONTHS か月の受注件数 }
+// 同じ案件名が月ごとに分かれている行は1件と数える。
+function dealStats_() {
+  let book;
+  try { book = SpreadsheetApp.openById(DEAL_SHEET_ID); } catch (err) { return {}; }
+  const tabs = book.getSheets()
+    .map(sh => ({ sh: sh, m: /^FY(\d{2})_案件一覧$/.exec(sh.getName().trim()) }))
+    .filter(t => t.m)
+    .sort((a, b) => Number(b.m[1]) - Number(a.m[1]))
+    .slice(0, 2); // 今期と前期（年度の変わり目でも直近3か月を数えられるように）
+  if (!tabs.length) return {};
+  const now = new Date();
+  const nowIdx = now.getFullYear() * 12 + now.getMonth(); // 月の通し番号
+  const curFy = Number(tabs[0].m[1]);
+  const seen = {}, out = {};
+  tabs.forEach(t => {
+    const fy = Number(t.m[1]);
+    t.sh.getDataRange().getValues().slice(DEAL_FIRST_ROW - 1).forEach(r => {
+      if (str_(r[2]) !== '受注済み') return;
+      const title = str_(r[3]), who = normName_(r[4]);
+      const mm = /(\d{1,2})\s*月/.exec(str_(r[5]));
+      if (!title || !who) return;
+      const o = out[who] || (out[who] = { fy: 0, recent: 0 });
+      const key = who + '|' + title.replace(/[（(]?\d{1,2}月[)）]?/g, '').trim();
+      if (fy === curFy && !seen['fy|' + key]) { seen['fy|' + key] = 1; o.fy++; }
+      if (mm) {
+        const m = Number(mm[1]);
+        const y = 2000 + fy - (m >= 6 ? 1 : 0);
+        const idx = y * 12 + (m - 1);
+        if (idx >= nowIdx - (HOT_MONTHS - 1) && !seen['r|' + key]) { seen['r|' + key] = 1; o.recent++; }
+      }
+    });
+  });
+  return out;
+}
+function dealsFor_(deals, names) {
+  const hit = names.map(normName_).filter(Boolean).map(n => deals[n]).find(Boolean);
+  if (!hit) return null;
+  return { fy: hit.fy, recent: hit.recent, hot: hit.recent >= HOT_MIN };
+}
+function normName_(v) {
+  return str_(v).normalize('NFKC').toLowerCase().replace(/[\s.・_\-]/g, '');
 }
 
 /* ---------- アイコン画像 ---------- */

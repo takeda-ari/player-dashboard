@@ -97,6 +97,9 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .sns span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.04em}
 .sns b{font-family:var(--f-num);font-weight:600;font-size:14px}
 .pcard .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hot{display:inline-flex;align-items:center;gap:3px;font-family:var(--f-display);font-weight:800;font-size:10.5px;letter-spacing:.06em;color:#fff;background:linear-gradient(135deg,#ff5a1f,#e0123a);border-radius:999px;padding:1px 8px;vertical-align:2px;margin-left:6px;white-space:nowrap}
+.tag.hotline{background:linear-gradient(135deg,#ff5a1f,#e0123a);color:#fff;font-weight:700}
+.tag.deal{background:color-mix(in oklab,var(--h) 16%,var(--surface));font-weight:600}
 .rank{font-family:var(--f-display);font-weight:700;font-size:12px;border:1.5px solid var(--h);border-radius:5px;padding:0 7px}
 .pick{border:1px solid var(--line);background:none;border-radius:8px;padding:4px 10px;font-size:12.5px;margin-left:auto}
 .pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -248,6 +251,7 @@ const av = (p, extra = '') => `<span class="av" style="${hueStyle(divOf(p.div).h
 const subName = p => p.sub || p.role || '';
 const priced = () => !!(D && D.access);
 const planPrice = (p, planId) => (D.rates && D.rates[p.id] && D.rates[p.id][planId]) ?? null;
+const isHot = p => !!(p.deals && p.deals.hot);
 const listPrice = (p, planId) => (D.listRates && D.listRates[p.id] && D.listRates[p.id][planId]) ?? null;
 const sorted = list => list.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || total(b) - total(a));
 
@@ -290,7 +294,7 @@ function viewTop() {
 function pcard(p) {
   const on = picked.includes(p.id), fp = priced() ? D.plans.find(pl => planPrice(p, pl.id) != null) : null, pr = fp ? planPrice(p, fp.id) : null;
   return `<article class="pcard" style="${hueStyle(divOf(p.div).hue)}">
-    <a class="who" href="#p-${p.slug}">${av(p)}<div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="sub">${esc(subName(p) || divOf(p.div).name)}</div></div></a>
+    <a class="who" href="#p-${p.slug}">${av(p)}<div style="min-width:0"><div class="nm">${esc(p.name)}${isHot(p) ? '<span class="hot" title="最近の起用が多い選手です">🔥 HOT</span>' : ''}</div><div class="sub">${esc(subName(p) || divOf(p.div).name)}</div></div></a>
     <div class="sns"><div><span>X</span><b>${fmt(p.x)}</b></div><div><span>YouTube</span><b>${fmt(p.yt)}</b></div><div><span>Twitch</span><b>${fmt(p.tw)}</b></div></div>
     <div class="row">${p.rank ? `<span class="rank">RANK ${esc(p.rank)}</span>` : ''}${pr != null ? `<span class="from">${esc(fp.name)} ${yen(pr)}</span>` : ''}
       <button class="pick" type="button" data-pick="${esc(p.id)}" aria-pressed="${on}">${on ? '候補に追加済み' : '＋ 候補に追加'}</button></div>
@@ -341,7 +345,7 @@ function viewPlayer(p) {
   return `<section class="phead" style="${hueStyle(d.hue)}">
       ${av(p)}
       <div style="min-width:0"><div class="eyebrow">${esc(d.name)}${subName(p) ? ' / ' + esc(subName(p)) : ''}</div><h1>${esc(p.name)}</h1>
-        <div class="tags">${p.rank ? `<span class="tag">RANK ${esc(p.rank)}</span>` : ''}${p.genres.map(g => `<span class="tag">${esc(g)}</span>`).join('')}</div>
+        <div class="tags">${isHot(p) ? `<span class="tag hotline">🔥 HOT・最近の依頼が増えています</span>` : ''}${p.deals && p.deals.fy ? `<span class="tag deal">今期の起用実績 ${p.deals.fy}件</span>` : ''}${p.rank ? `<span class="tag">RANK ${esc(p.rank)}</span>` : ''}${p.genres.map(g => `<span class="tag">${esc(g)}</span>`).join('')}</div>
         ${links ? `<div class="links">${links}</div>` : ''}</div>
       <button class="pick" type="button" data-pick="${esc(p.id)}" aria-pressed="${on}" style="padding:8px 16px;font-size:14px">${on ? '候補に追加済み' : '＋ 候補に追加'}</button>
     </section>
