@@ -247,7 +247,8 @@ const initials = n => (n.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boole
 const av = (p, extra = '') => `<span class="av" style="${hueStyle(divOf(p.div).hue)}${extra}" aria-hidden="true">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${p.image ? '' : esc(initials(p.name))}</span>`;
 const subName = p => p.sub || p.role || '';
 const priced = () => !!(D && D.access);
-const planPrice = (p, planId) => { const pl = D.plans.find(x => x.id === planId); return pl && pl.prices && p.rank ? pl.prices[p.rank] ?? null : null; };
+const planPrice = (p, planId) => (D.rates && D.rates[p.id] && D.rates[p.id][planId]) ?? null;
+const listPrice = (p, planId) => (D.listRates && D.listRates[p.id] && D.listRates[p.id][planId]) ?? null;
 const sorted = list => list.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || total(b) - total(a));
 
 function spark(p, h) {
@@ -287,11 +288,11 @@ function viewTop() {
 }
 
 function pcard(p) {
-  const on = picked.includes(p.id), pr = priced() ? planPrice(p, D.plans[0]?.id) : null;
+  const on = picked.includes(p.id), fp = priced() ? D.plans.find(pl => planPrice(p, pl.id) != null) : null, pr = fp ? planPrice(p, fp.id) : null;
   return `<article class="pcard" style="${hueStyle(divOf(p.div).hue)}">
     <a class="who" href="#p-${p.slug}">${av(p)}<div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="sub">${esc(subName(p) || divOf(p.div).name)}</div></div></a>
     <div class="sns"><div><span>X</span><b>${fmt(p.x)}</b></div><div><span>YouTube</span><b>${fmt(p.yt)}</b></div><div><span>Twitch</span><b>${fmt(p.tw)}</b></div></div>
-    <div class="row">${p.rank ? `<span class="rank">RANK ${esc(p.rank)}</span>` : ''}${pr != null ? `<span class="from">${esc(D.plans[0].name)} ${yen(pr)}</span>` : ''}
+    <div class="row">${p.rank ? `<span class="rank">RANK ${esc(p.rank)}</span>` : ''}${pr != null ? `<span class="from">${esc(fp.name)} ${yen(pr)}</span>` : ''}
       <button class="pick" type="button" data-pick="${esc(p.id)}" aria-pressed="${on}">${on ? '候補に追加済み' : '＋ 候補に追加'}</button></div>
   </article>`;
 }
@@ -370,7 +371,7 @@ function viewPlayer(p) {
         ${!priced() ? `<div class="tblwrap"><table class="plans"><thead><tr><th>プラン</th><th>内容</th></tr></thead><tbody>${D.plans.map(pl => `<tr><td><b>${esc(pl.name)}</b></td><td style="color:var(--muted)">${esc(pl.desc)}</td></tr>`).join('')}</tbody></table></div>
           <div class="locked" style="margin-top:12px">料金は専用URLでのみ表示されます</div>`
         : `<div class="tblwrap"><table class="plans"><thead><tr><th>プラン</th><th>単位</th><th style="text-align:right">料金（税別）</th></tr></thead><tbody>${D.plans.map(pl => {
-            const v = planPrice(p, pl.id), lv = pl.list && p.rank ? pl.list[p.rank] : null;
+            const v = planPrice(p, pl.id), lv = listPrice(p, pl.id);
             return `<tr><td><b>${esc(pl.name)}</b><div style="font-size:12px;color:var(--muted)">${esc(pl.desc)}</div></td><td>${esc(pl.unit)}</td><td class="p">${v != null ? (lv && lv !== v ? `<s>${yen(lv)}</s>` : '') + yen(v) : '<span style="color:var(--muted)">要相談</span>'}</td></tr>`;
           }).join('')}</tbody></table></div>`}
       </section>

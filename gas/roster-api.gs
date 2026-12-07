@@ -21,7 +21,20 @@ const CACHE_SECONDS = 300; // 公開データは5分キャッシュ（料金は�
 const TREND_POINTS = 8;    // 推移グラフに使う直近の取得回数
 const TZ = 'Asia/Tokyo';
 // 選手アイコン（icon_{ゲーム}_{名前}.png）を置いている Drive フォルダ。サブフォルダも探す
-const ICON_FOLDER_ID = '1y5PmgrWIkzimd1XkhFYoG_qdRTSllpSw';
+// 案件単価表（選手/ストリーマースポット案件価格表）。「案件価格表_sinceYYYYMMDD」のうち一番新しいタブを使う。
+// 選手との突き合わせは X アカウント（D列）で行う。
+const PRICE_SHEET_ID = '1cR31lKZdqGsqaDMt0MrcNbeOK0HWnGAJe6d8VmN87Co';
+const PRICE_FIRST_ROW = 4; // 4行目から選手データ
+const PRICE_X_COL = 'D';
+
+// アイコンを探すフォルダ（サブフォルダも含む）。同じ名前のファイルは上のフォルダを優先する。
+const ICON_FOLDER_IDS = [
+  '1y5PmgrWIkzimd1XkhFYoG_qdRTSllpSw', // 選手アイコン
+  '1Lw8A04LlURr4Tq8u_d-Afg8H8DtzdaiA', // VALORANT
+  '1wWrHh4BqdOsWUKN2CXDwYkN1T3ICHa7T', // KEI.B
+  '1QrFHkXgdnFmxiqZaq1DK-vtR4aDfevRt', // シャドウバース
+  '1T3hdfecSB9oNK4vDnnAfIxDJTaLs02zI', // ストリーマー（顔出しなし）
+];
 const ICON_CACHE_SECONDS = 21600; // アイコンの一覧と縮小画像は6時間キャッシュ
 
 function doGet(e) {
@@ -147,53 +160,98 @@ function withPrices_(base, key) {
   }
   const rate = num_(row['掛け率']) || 1;
   const yen = v => (v == null ? null : Math.round(v * rate / 1000) * 1000);
+
+  // プランごとに「価格表の列」を読む
   const plans = readTable_(ss, '料金プラン')
-    .filter(r => str_(r['プランID']))
-    .map(r => ({
-      id: str_(r['プランID']), name: str_(r['プラン名']), unit: str_(r['単位']), desc: str_(r['内容']),
-      prices: { S: yen(num_(r.S)), A: yen(num_(r.A)), B: yen(num_(r.B)) },
-      // 割引のときだけ標準価格も返す（取り消し線表示用）
-      list: rate < 1 ? { S: num_(r.S), A: num_(r.A), B: num_(r.B) } : null
-    }));
-  return Object.assign({}, base, { plans: plans, access: { client: str_(row['クライアント名']), rate: rate } });
+    .filter(r => str_(r['プランID']) && str_(r['価格表の列']))
+    .map(r => ({ id: str_(r['プランID']), name: str_(r['プラン名']), unit: str_(r['単位']), desc: str_(r['内容']), col: colIndex_(r['価格表の列']) }));
+
+  // X アカウント → 価格表の行
+  const table = priceTable_();
+  const byHandle = {};
+  table.forEach(r => { const h = xHandle_(r[colIndex_(PRICE_X_COL)]); if (h) byHandle[h] = r; });
+
+  const rates = {}, listRates = {};
+  base.players.forEach(p => {
+    const r = byHandle[xHandle_(p.xHandle)];
+    if (!r) return;
+    const one = {}, list = {};
+    plans.forEach(pl => {
+      const v = num_(r[pl.col]);
+      if (v) { one[pl.id] = yen(v); list[pl.id] = v; }
+    });
+    rates[p.id] = one;
+    if (rate < 1) listRates[p.id] = list; // 割引のときだけ標準価格も返す（取り消し線表示用）
+  });
+  return Object.assign({}, base, {
+    plans: plans.map(pl => ({ id: pl.id, name: pl.name, unit: pl.unit, desc: pl.desc })),
+    rates: rates,
+    listRates: rate < 1 ? listRates : null,
+    access: { client: str_(row['クライアント名']), rate: rate }
+  });
+}
+// 単価表の一番新しい「案件価格表_since…」タブの選手行
+function priceTable_() {
+  const book = SpreadsheetApp.openById(PRICE_SHEET_ID);
+  const tabs = book.getSheets()
+    .map(sh => ({ sh: sh, m: /案件価格表_since(\d{8})/.exec(sh.getName()) }))
+    .filter(t => t.m)
+    .sort((a, b) => b.m[1].localeCompare(a.m[1]));
+  if (!tabs.length) return [];
+  return tabs[0].sh.getDataRange().getValues().slice(PRICE_FIRST_ROW - 1);
+}
+function colIndex_(letter) {
+  return str_(letter).toUpperCase().split('').reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+}
+// https://x.com/Foo や @Foo や Foo → foo
+function xHandle_(v) {
+  return str_(v).replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/^@/, '').toLowerCase();
 }
 
 /* ---------- アイコン画像 ---------- */
 
 // フォルダ内の画像を「icon_ を除いた小文字のファイル名（拡張子なし）」→ ファイルID の表にする。
-// 同じ名前が複数あるときは更新日時が新しいほうを使う。
+// 同じ名前が複数あるときは、先のフォルダ → 更新日時が新しいほうを使う。
 function iconIndex_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('icons-v1');
+  const hit = cache.get('icons-v2');
   if (hit) return JSON.parse(hit);
   const index = {};
-  const walk = folder => {
+  const walk = (folder, fi) => {
     const files = folder.getFiles();
     while (files.hasNext()) {
       const f = files.next();
       if (!/^image\//.test(f.getMimeType())) continue;
       const k = iconKey_(f.getName());
       const t = f.getLastUpdated().getTime();
-      if (k && (!index[k] || index[k].t < t)) index[k] = { id: f.getId(), t: t };
+      const cur = index[k];
+      if (k && (!cur || (cur.f === fi && cur.t < t))) index[k] = { id: f.getId(), t: t, f: fi };
     }
     const subs = folder.getFolders();
-    while (subs.hasNext()) walk(subs.next());
+    while (subs.hasNext()) walk(subs.next(), fi);
   };
-  try { walk(DriveApp.getFolderById(ICON_FOLDER_ID)); } catch (err) { return {}; }
+  ICON_FOLDER_IDS.forEach((id, fi) => {
+    try { walk(DriveApp.getFolderById(id), fi); } catch (err) { /* 見られないフォルダは飛ばす */ }
+  });
   const s = JSON.stringify(index);
-  if (s.length < 95000) cache.put('icons-v1', s, ICON_CACHE_SECONDS);
+  if (s.length < 95000) cache.put('icons-v2', s, ICON_CACHE_SECONDS);
   return index;
 }
 function iconKey_(name) {
   return str_(name).toLowerCase().replace(/\.(png|jpe?g|webp|gif)$/, '').replace(/^icon_/, '');
 }
-// 「画像ファイル名」列があればそれを使い、なければ表示名と末尾が一致するファイルを探す
+// 「画像ファイル名」列があればそれを使う。なければ表示名で探す：
+// ファイル名がそのまま一致 → 最後の _ 区切りが一致 → どこかの _ 区切りが一致（sf6_keib_v2 など）の順。
 function findIcon_(icons, fileName, displayName) {
   const explicit = iconKey_(fileName);
   if (explicit) return icons[explicit] ? icons[explicit].id : '';
   const n = str_(displayName).toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!n) return '';
-  const k = Object.keys(icons).find(k => k.split('_').pop().replace(/[^a-z0-9]/g, '') === n);
+  const norm = x => x.replace(/[^a-z0-9]/g, '');
+  const keys = Object.keys(icons).sort((a, b) => icons[a].f - icons[b].f);
+  const k = keys.find(k => norm(k) === n)
+    || keys.find(k => norm(k.split('_').pop()) === n)
+    || keys.find(k => k.split('_').some(seg => norm(seg) === n));
   return k ? icons[k].id : '';
 }
 // 公開選手のアイコンを Drive のサムネイル（縮小画像）にして data URL で返す。
