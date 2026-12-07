@@ -351,7 +351,11 @@ function viewPlayer(p) {
   const growth = first ? total(p) / first - 1 : null;
   const f = p.fans;
   const hasFans = !!f && ((f.age || []).some(v => v != null) || f.male != null || f.female != null || (f.tags || []).length || (f.keywords || []).length);
-  const row = (k, v) => `<dt>${k}</dt><dd>${v && v.length ? esc(Array.isArray(v) ? v.join('、') : v) : '<span class="blank">—</span>'}</dd>`;
+  // 台帳（社外OKの項目）とロスターの項目を、値のあるものだけ並べる。人柄の一言は紹介文として上に出す
+  const prof = (p.profile || []).filter(x => x.label !== '人柄の一言');
+  const intro = p.intro || ((p.profile || []).find(x => x.label === '人柄の一言') || {}).value || '';
+  const row = (k, v) => v && v.length ? `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join('、') : v)}</dd>` : '';
+  const profRows = prof.map(x => row(x.label, x.value)).join('') + row('得意ジャンル', p.genres) + row('得意タイトル', p.titles) + row('配信スタイル', p.style) + row('相性の良い商材', p.fit) + row('主な実績', p.achievements);
   const links = [
     p.xHandle && `<a href="https://x.com/${encodeURIComponent(p.xHandle)}" target="_blank" rel="noopener">X @${esc(p.xHandle)}</a>`,
     p.ytChannel && `<a href="https://www.youtube.com/channel/${encodeURIComponent(p.ytChannel)}" target="_blank" rel="noopener">YouTube</a>`,
@@ -371,6 +375,7 @@ function viewPlayer(p) {
           <div><span>YouTube 登録者</span><b>${fmt(p.yt)}</b></div>
           <div><span>Twitch フォロワー</span><b>${fmt(p.tw)}</b></div>
         </div>
+        ${p.twAvg ? `<div class="note">Twitch 平均同時視聴者（30日） <b class="num">${fmt(p.twAvg)}</b></div>` : ''}
         ${spark(p, d.hue)}
         ${growth != null ? `<div class="note">合計 ${fmt(total(p))}・${esc(t[0].date)} から <span class="num" style="color:var(--price)">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%</span>${p.ytViews ? `・YouTube 総再生 ${fmt(p.ytViews)}` : ''}</div>` : ''}
       </section>
@@ -378,8 +383,8 @@ function viewPlayer(p) {
         ${hasFans ? fanBlock(p.fans) : `<p class="blank">準備中</p>`}
       </section>
       <section class="panel"><h2>プロフィール・得意分野</h2>
-        ${p.intro ? `<p style="margin:0 0 14px">${esc(p.intro)}</p>` : ''}
-        <dl class="dl">${row('得意ジャンル', p.genres)}${row('得意タイトル', p.titles)}${row('配信スタイル', p.style)}${row('相性の良い商材', p.fit)}${row('主な実績', p.achievements)}</dl>
+        ${intro ? `<p style="margin:0 0 14px">${esc(intro)}</p>` : ''}
+        ${profRows ? `<dl class="dl">${profRows}</dl>` : (intro ? '' : `<p class="blank">準備中</p>`)}
       </section>
       <section class="panel"><h2>案件プラン <small>${priced() ? esc(D.access.client) + ' 様向け' : ''}</small></h2>
         ${!priced() ? `<div class="tblwrap"><table class="plans"><thead><tr><th>プラン</th><th>内容</th></tr></thead><tbody>${D.plans.map(pl => `<tr><td><b>${esc(pl.name)}</b></td><td style="color:var(--muted)">${esc(pl.desc)}</td></tr>`).join('')}</tbody></table></div>

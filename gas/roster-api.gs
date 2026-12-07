@@ -42,6 +42,14 @@ const ICON_FOLDER_IDS = [
   '1QrFHkXgdnFmxiqZaq1DK-vtR4aDfevRt', // シャドウバース
   '1T3hdfecSB9oNK4vDnnAfIxDJTaLs02zI', // ストリーマー（顔出しなし）
 ];
+// 所属タレント台帳（このスプレッドシートの「台帳」タブ）。5行目が見出し、4行目が公開区分、6行目からデータ。
+// 4行目が「社外OK」の列だけをページに出す。選手との突き合わせは X URL（なければ活動名）で行う。
+const LEDGER_TAB = '台帳';
+const LEDGER_HEAD_ROW = 5;
+const LEDGER_FLAG_ROW = 4;
+const LEDGER_PUBLIC = '社外OK';
+// 社外OKでも、ページの別の場所（SNS欄など）に出している列はプロフィール欄に重ねて出さない
+const LEDGER_SKIP = ['ID', '活動名', '区分', '部門', 'X URL', 'Xフォロワー', 'YouTube URL', 'YouTube 登録者', 'Twitch URL', 'Twitch フォロワー', 'Twitch平均同接（30日）', '数値の取得日'];
 const ICON_CACHE_SECONDS = 21600; // アイコンの一覧と縮小画像は6時間キャッシュ
 
 function doGet(e) {
@@ -63,11 +71,11 @@ function doGet(e) {
 
 function getPublicData_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('public-v4');
+  const hit = cache.get('public-v5');
   if (hit) return JSON.parse(hit);
   const data = buildPublicData_();
   const s = JSON.stringify(data);
-  if (s.length < 95000) cache.put('public-v4', s, CACHE_SECONDS);
+  if (s.length < 95000) cache.put('public-v5', s, CACHE_SECONDS);
   return data;
 }
 
@@ -92,6 +100,7 @@ function buildPublicData_() {
   const divFans = {};
   divRows.forEach(r => { const id = str_(r['部門ID']); if (id) divFans[id] = fansOf_(r, null, 'ファン_特徴'); });
 
+  const ledger = ledgerIndex_(ss);
   const icons = iconIndex_();
   const deals = dealStats_();
   let latestDate = '';
@@ -104,7 +113,7 @@ function buildPublicData_() {
       const lastDate = dates[dates.length - 1] || '';
       const last = h[lastDate] || {};
       if (lastDate > latestDate) latestDate = lastDate;
-      return {
+      const p = {
         id: id,
         name: str_(r['表示名']) || str_(last.name),
         div: str_(r['部門ID']),
@@ -137,6 +146,11 @@ function buildPublicData_() {
         achievements: list_(r['主な実績']),
         fans: fansOf_(r, divFans[str_(r['部門ID'])], 'ファンの特徴')
       };
+      // 台帳の社外OK項目
+      const lg = ledgerFor_(ledger, last.xHandle, [str_(r['表示名']), str_(last.name)]);
+      p.profile = lg ? lg.profile : [];
+      p.twAvg = lg ? lg.twAvg : null;
+      return p;
     });
 
   const divisions = divRows
@@ -216,6 +230,48 @@ function colIndex_(letter) {
 // https://x.com/Foo や @Foo や Foo → foo
 function xHandle_(v) {
   return str_(v).replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/^@/, '').toLowerCase();
+}
+
+/* ---------- 台帳 ---------- */
+
+// 台帳タブ → { byX: {handle: entry}, byName: {name: entry} }。entry = { profile: [{label, value}], twAvg }
+function ledgerIndex_(ss) {
+  const out = { byX: {}, byName: {} };
+  const sh = ss.getSheetByName(LEDGER_TAB);
+  if (!sh) return out;
+  const values = sh.getDataRange().getValues();
+  if (values.length < LEDGER_HEAD_ROW) return out;
+  const head = values[LEDGER_HEAD_ROW - 1].map(h => str_(h));
+  const flag = values[LEDGER_FLAG_ROW - 1].map(v => str_(v));
+  const ok = i => head[i] && flag[i] === LEDGER_PUBLIC; // 公開区分が社外OKの列だけ
+  const col = name => head.indexOf(name);
+  const cX = col('X URL'), cName = col('活動名'), cAvg = col('Twitch平均同接（30日）');
+  values.slice(LEDGER_HEAD_ROW).forEach(row => {
+    const name = cName >= 0 ? str_(row[cName]) : '';
+    if (!name) return;
+    const profile = [];
+    head.forEach((h, i) => {
+      if (!ok(i) || LEDGER_SKIP.indexOf(h) >= 0) return;
+      const v = ledgerValue_(row[i]);
+      if (v) profile.push({ label: h, value: v });
+    });
+    const e = { profile: profile, twAvg: cAvg >= 0 && ok(cAvg) ? num_(row[cAvg]) : null };
+    const x = cX >= 0 ? xHandle_(row[cX]) : '';
+    if (x) out.byX[x] = e;
+    out.byName[normName_(name)] = e;
+  });
+  return out;
+}
+function ledgerValue_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy/MM/dd');
+  const s = str_(v);
+  return s === '-' ? '' : s;
+}
+function ledgerFor_(ledger, xh, names) {
+  const x = xHandle_(xh);
+  if (x && ledger.byX[x]) return ledger.byX[x];
+  for (const n of names) { const k = normName_(n); if (k && ledger.byName[k]) return ledger.byName[k]; }
+  return null;
 }
 
 /* ---------- ファン層 ---------- */
