@@ -63,11 +63,11 @@ function doGet(e) {
 
 function getPublicData_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('public-v3');
+  const hit = cache.get('public-v4');
   if (hit) return JSON.parse(hit);
   const data = buildPublicData_();
   const s = JSON.stringify(data);
-  if (s.length < 95000) cache.put('public-v3', s, CACHE_SECONDS);
+  if (s.length < 95000) cache.put('public-v4', s, CACHE_SECONDS);
   return data;
 }
 
@@ -87,6 +87,10 @@ function buildPublicData_() {
     const h = hist[id] || (hist[id] = {});
     if (!h[d] || time_(r.lastUpdated) >= time_(h[d].lastUpdated)) h[d] = r;
   });
+
+  // 部門ごとのファン層（アンケート）。選手の行に値があればそちらを優先する
+  const divFans = {};
+  divRows.forEach(r => { const id = str_(r['部門ID']); if (id) divFans[id] = fansOf_(r, null, 'ファン_特徴'); });
 
   const icons = iconIndex_();
   const deals = dealStats_();
@@ -131,11 +135,7 @@ function buildPublicData_() {
         style: list_(r['配信スタイル']),
         fit: list_(r['相性の良い商材']),
         achievements: list_(r['主な実績']),
-        fans: {
-          age: ['ファン_10代', 'ファン_20代前半', 'ファン_20代後半', 'ファン_30代以上'].map(k => pct_(r[k])),
-          female: pct_(r['ファン_女性比率']),
-          tags: list_(r['ファンの特徴'])
-        }
+        fans: fansOf_(r, divFans[str_(r['部門ID'])], 'ファンの特徴')
       };
     });
 
@@ -147,7 +147,8 @@ function buildPublicData_() {
       intro: str_(r['紹介文']),
       order: num_(r['表示順']),
       hue: num_(r['色相']),
-      packDiscount: pct_(r['まとめ起用割引率'])
+      packDiscount: pct_(r['まとめ起用割引率']),
+      fans: divFans[str_(r['部門ID'])]
     }));
 
   const plans = planRows
@@ -215,6 +216,51 @@ function colIndex_(letter) {
 // https://x.com/Foo や @Foo や Foo → foo
 function xHandle_(v) {
   return str_(v).replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/^@/, '').toLowerCase();
+}
+
+/* ---------- ファン層 ---------- */
+
+const FAN_AGES = ['13〜17歳', '18〜24歳', '25〜34歳', '35〜44歳', '45〜54歳'];
+// 行（ロスターまたは部門）からファン層を読む。
+// fallback（その選手の部門の値）があれば、選手の行で空いている項目をそれで埋める。
+function fansOf_(r, fallback, tagCol) {
+  const age = FAN_AGES.map(a => pct_(r['ファン_' + a]));
+  const own = {
+    age: age.some(v => v != null) ? age : null,
+    male: pct_(r['ファン_男性比率']),
+    female: pct_(r['ファン_女性比率']),
+    keywords: list_(r['ファン_キーワード']),
+    tags: list_(r[tagCol]),
+    n: num_(r['ファン_回答数']),
+    source: str_(r['ファン_出典'])
+  };
+  const ownGender = own.male != null || own.female != null;
+  const fb = fallback || {};
+  const out = {
+    labels: FAN_AGES,
+    age: own.age || fb.age || null,
+    male: ownGender ? own.male : (fb.male == null ? null : fb.male),
+    female: ownGender ? own.female : (fb.female == null ? null : fb.female),
+    keywords: own.keywords.length ? own.keywords : (fb.keywords || []),
+    tags: own.tags.length ? own.tags : (fb.tags || []),
+    n: own.n || fb.n || null,
+    source: own.source || '',
+    notes: []
+  };
+  // どの項目がどこから来たかの注記
+  const fbNote = fb.source ? '部門の応援者アンケート（' + fb.source + (fb.n ? '、回答' + fb.n + '人' : '') + '）' : '';
+  if (!fallback) {
+    if (own.source) out.notes.push(own.source);
+  } else if (ownGender && !own.age) {
+    if (own.source) out.notes.push('男女比：' + own.source);
+    if (fbNote) out.notes.push('年齢層・特徴：' + fbNote);
+  } else if (own.age || ownGender || own.tags.length) {
+    if (own.source) out.notes.push(own.source);
+  } else if (fbNote) {
+    out.notes.push(fbNote);
+  }
+  const any = out.age || out.male != null || out.female != null || out.tags.length || out.keywords.length;
+  return any ? out : null;
 }
 
 /* ---------- 案件実績 ---------- */

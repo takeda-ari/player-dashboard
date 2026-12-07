@@ -330,12 +330,27 @@ function viewDiv(d) {
     ${grid}${pack}`;
 }
 
+// ファン層（年齢の棒グラフ・男女比・特徴）。f.notes は出典の注記
+function fanBlock(f) {
+  const labels = f.labels || ['13〜17歳', '18〜24歳', '25〜34歳', '35〜44歳', '45〜54歳'];
+  const male = f.male != null ? f.male : (f.female != null ? Math.round((100 - f.female) * 10) / 10 : null);
+  const female = f.female != null ? f.female : null;
+  const rest = male != null ? Math.max(0, Math.round((100 - male - (female || 0)) * 10) / 10) : 0;
+  return `
+    ${f.keywords && f.keywords.length ? `<div class="tags" style="margin:0 0 12px">${f.keywords.map(t => `<span class="tag deal">${esc(t)}</span>`).join('')}</div>` : ''}
+    ${f.age && f.age.some(v => v != null) ? `<div class="bars">${f.age.map((v, i) => `<div class="bar"><span>${esc(labels[i])}</span><span class="track"><i style="width:${Math.min(v || 0, 100)}%"></i></span><span class="num">${v != null ? v + '%' : '—'}</span></div>`).join('')}</div>` : ''}
+    ${male != null ? `<div style="margin-top:14px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span>男性 ${male}%</span><span>${female != null ? `女性 ${female}%` : `女性・その他 ${Math.round((100 - male) * 10) / 10}%`}</span></div>
+    <div class="gender"><i style="width:${male}%;background:var(--h)"></i>${female != null ? `<i style="width:${female}%;background:color-mix(in oklab,var(--h) 35%,var(--chip))"></i>` : ''}<i style="flex:1;background:var(--chip)"></i></div>${female != null && rest >= 1 ? `<div class="note" style="margin-top:4px">回答しない・その他 ${rest}%</div>` : ''}` : ''}
+    ${f.tags && f.tags.length ? `<p style="margin:12px 0 0;font-size:13.5px">${f.tags.map(esc).join('、')}</p>` : ''}
+    ${f.notes && f.notes.length ? `<div class="note">${f.notes.map(n => '※ ' + esc(n.includes('：') ? n : '出典：' + n)).join('<br>')}</div>` : ''}`;
+}
+
 function viewPlayer(p) {
   const d = divOf(p.div), on = picked.includes(p.id);
-  const ages = ['10代', '20代前半', '20代後半', '30代以上'];
   const t = p.trend || [], first = t.length > 1 ? (t[0].x || 0) + (t[0].yt || 0) + (t[0].tw || 0) : 0;
   const growth = first ? total(p) / first - 1 : null;
-  const hasFans = p.fans && (p.fans.age.some(v => v != null) || p.fans.female != null || p.fans.tags.length);
+  const f = p.fans;
+  const hasFans = !!f && ((f.age || []).some(v => v != null) || f.male != null || f.female != null || (f.tags || []).length || (f.keywords || []).length);
   const row = (k, v) => `<dt>${k}</dt><dd>${v && v.length ? esc(Array.isArray(v) ? v.join('、') : v) : '<span class="blank">—</span>'}</dd>`;
   const links = [
     p.xHandle && `<a href="https://x.com/${encodeURIComponent(p.xHandle)}" target="_blank" rel="noopener">X @${esc(p.xHandle)}</a>`,
@@ -359,13 +374,8 @@ function viewPlayer(p) {
         ${spark(p, d.hue)}
         ${growth != null ? `<div class="note">合計 ${fmt(total(p))}・${esc(t[0].date)} から <span class="num" style="color:var(--price)">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%</span>${p.ytViews ? `・YouTube 総再生 ${fmt(p.ytViews)}` : ''}</div>` : ''}
       </section>
-      <section class="panel"><h2>ファン層 <small>マネージャー所感</small></h2>
-        ${hasFans ? `
-        ${p.fans.age.some(v => v != null) ? `<div class="bars">${p.fans.age.map((v, i) => `<div class="bar"><span>${ages[i]}</span><span class="track"><i style="width:${Math.min(v || 0, 100)}%"></i></span><span class="num">${v != null ? v + '%' : '—'}</span></div>`).join('')}</div>` : ''}
-        ${p.fans.female != null ? `<div style="margin-top:14px;font-size:12.5px;display:flex;justify-content:space-between"><span>男性 ${Math.round(100 - p.fans.female)}%</span><span>女性 ${p.fans.female}%</span></div>
-        <div class="gender"><i style="width:${100 - p.fans.female}%;background:var(--h)"></i><i style="flex:1;background:var(--chip)"></i></div>` : ''}
-        ${p.fans.tags.length ? `<div class="tags">${p.fans.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}`
-        : `<p class="blank">準備中</p>`}
+      <section class="panel"><h2>ファン層</h2>
+        ${hasFans ? fanBlock(p.fans) : `<p class="blank">準備中</p>`}
       </section>
       <section class="panel"><h2>プロフィール・得意分野</h2>
         ${p.intro ? `<p style="margin:0 0 14px">${esc(p.intro)}</p>` : ''}
@@ -435,7 +445,7 @@ async function load() {
     return;
   }
   D.plans = D.plans || [];
-  PLAYERS = (D.players || []).map(p => ({ ...p, slug: slug(p.id), genres: p.genres || [], titles: p.titles || [], style: p.style || [], fit: p.fit || [], achievements: p.achievements || [], fans: p.fans || { age: [], tags: [] } }));
+  PLAYERS = (D.players || []).map(p => ({ ...p, slug: slug(p.id), genres: p.genres || [], titles: p.titles || [], style: p.style || [], fit: p.fit || [], achievements: p.achievements || [], fans: p.fans || null }));
   DIVS = (D.divisions || []).slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999)).map(d => ({ ...d, players: [] }));
   PLAYERS.forEach(p => { let d = DIVS.find(x => x.id === p.div); if (!d) { d = { id: p.div || 'other', name: p.div || 'その他', hue: 250, order: 999, players: [] }; DIVS.push(d); } d.players.push(p); });
   picked = picked.filter(byId);
