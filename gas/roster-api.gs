@@ -257,7 +257,8 @@ function dealStats_() {
 function dealsFor_(deals, names) {
   const hit = names.map(normName_).filter(Boolean).map(n => deals[n]).find(Boolean);
   if (!hit) return null;
-  return { fy: hit.fy, recent: hit.recent, hot: hit.recent >= HOT_MIN };
+  // 件数はページに出さない（HOT かどうかだけ返す）
+  return { hot: hit.recent >= HOT_MIN };
 }
 function normName_(v) {
   return str_(v).normalize('NFKC').toLowerCase().replace(/[\s.・_\-]/g, '');

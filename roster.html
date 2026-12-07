@@ -345,7 +345,7 @@ function viewPlayer(p) {
   return `<section class="phead" style="${hueStyle(d.hue)}">
       ${av(p)}
       <div style="min-width:0"><div class="eyebrow">${esc(d.name)}${subName(p) ? ' / ' + esc(subName(p)) : ''}</div><h1>${esc(p.name)}</h1>
-        <div class="tags">${isHot(p) ? `<span class="tag hotline">🔥 HOT・最近の依頼が増えています</span>` : ''}${p.deals && p.deals.fy ? `<span class="tag deal">今期の起用実績 ${p.deals.fy}件</span>` : ''}${p.rank ? `<span class="tag">RANK ${esc(p.rank)}</span>` : ''}${p.genres.map(g => `<span class="tag">${esc(g)}</span>`).join('')}</div>
+        <div class="tags">${isHot(p) ? `<span class="tag hotline">🔥 HOT・最近の依頼が増えています</span>` : ''}${p.rank ? `<span class="tag">RANK ${esc(p.rank)}</span>` : ''}${p.genres.map(g => `<span class="tag">${esc(g)}</span>`).join('')}</div>
         ${links ? `<div class="links">${links}</div>` : ''}</div>
       <button class="pick" type="button" data-pick="${esc(p.id)}" aria-pressed="${on}" style="padding:8px 16px;font-size:14px">${on ? '候補に追加済み' : '＋ 候補に追加'}</button>
     </section>
