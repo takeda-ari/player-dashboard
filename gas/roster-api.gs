@@ -243,6 +243,9 @@ function iconKey_(name) {
 // 「画像ファイル名」列があればそれを使う。なければ表示名で探す：
 // ファイル名がそのまま一致 → 最後の _ 区切りが一致 → どこかの _ 区切りが一致（sf6_keib_v2 など）の順。
 function findIcon_(icons, fileName, displayName) {
+  // Drive のリンク（…/file/d/ID/…）やファイルID をそのまま書いてもよい
+  const link = /\/d\/([\w-]{20,})/.exec(str_(fileName)) || /^([\w-]{25,})$/.exec(str_(fileName));
+  if (link) return link[1];
   const explicit = iconKey_(fileName);
   if (explicit) return icons[explicit] ? icons[explicit].id : '';
   const n = str_(displayName).toLowerCase().replace(/[^a-z0-9]/g, '');
