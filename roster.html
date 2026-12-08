@@ -165,7 +165,7 @@ table.plans{width:100%;border-collapse:collapse;font-size:14px}
 footer{color:var(--muted);font-size:12px;padding-block:0 30px}
 
 body.present{font-size:17px}
-body.present .pick,body.present #candBtn{display:none}
+body.present .pick,body.present #candBtn,body.present #altLink{display:none}
 
 @media (max-width:820px){
   .hero,.grid2,.dhead{grid-template-columns:1fr}
@@ -197,6 +197,7 @@ body.present .pick,body.present #candBtn{display:none}
     <a class="brand" href="#"><i></i>DFM ROSTER</a>
     <nav class="crumbs" id="crumbs" aria-label="現在地"></nav>
     <span class="access" id="accessBadge" hidden></span>
+    <a class="btn" id="altLink" href="roster-b.html" style="text-decoration:none">別デザインで見る</a>
     <button class="btn" id="presentBtn" type="button">投影モード</button>
     <button class="btn primary" id="candBtn" type="button">候補リスト <span class="count" id="candCount">0</span></button>
   </div>
@@ -454,6 +455,7 @@ async function load() {
   DIVS = (D.divisions || []).slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999)).map(d => ({ ...d, players: [] }));
   PLAYERS.forEach(p => { let d = DIVS.find(x => x.id === p.div); if (!d) { d = { id: p.div || 'other', name: p.div || 'その他', hue: 250, order: 999, players: [] }; DIVS.push(d); } d.players.push(p); });
   picked = picked.filter(byId);
+  document.getElementById('altLink').href = 'roster-b.html' + location.search;
   if (D.access) { const b = document.getElementById('accessBadge'); b.hidden = false; b.textContent = D.access.client + ' 様向け・料金表示'; }
   if (D.accessError) notice(D.accessError + '。料金は表示されません。');
   document.getElementById('foot').textContent = D.updated ? `SNS数値は ${D.updated} 時点のものです。` : '';
