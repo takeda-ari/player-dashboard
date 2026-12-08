@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<script>document.documentElement.classList.add('js')</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DFM Roster — DetonatioN FocusMe 所属選手・ストリーマー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/lenis@1.3.11/dist/lenis.css">
+<style>
+/* ---------- 色と書体（ここだけ変えれば全体が変わる） ---------- */
+:root{
+  --ink:#05070c;          /* 地の色（真っ黒ではなく青みのある墨） */
+  --ink-2:#0b0e15;        /* 一段明るい面 */
+  --card:#11151e;         /* カード */
+  --line:rgb(255 255 255 / .09);
+  --text:#eef0f4;
+  --muted:#8d94a3;
+  --dim:#5b6271;
+  --accent:#ff5a36;       /* アクセントは1色だけ */
+  --sans:"Inter","Noto Sans JP",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --serif:"Instrument Serif",serif;
+  --out:cubic-bezier(0.16,1,0.3,1);
+  --swap:cubic-bezier(0.65,0,0.35,1);
+}
+html,body{background:var(--ink);color:var(--text)}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:clip}
+body{font-family:var(--sans);font-size:15px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;font-feature-settings:"palt"}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.serif{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em;color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+
+/* ---------- ナビ ---------- */
+.nav{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;gap:14px;padding:18px clamp(16px,4vw,48px);pointer-events:none}
+.nav > *{pointer-events:auto}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:15px;text-decoration:none;mix-blend-mode:difference;color:#fff}
+.brand span{font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.16em;color:#fff;opacity:.6;margin-left:8px}
+.nav .sp{flex:1}
+.badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in oklab,var(--accent) 60%,transparent);color:var(--accent);background:rgb(5 7 12 / .6);backdrop-filter:blur(8px)}
+.pillbtn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:rgb(17 21 30 / .75);backdrop-filter:blur(8px);font-size:13px;font-weight:600;text-decoration:none;transition:background .2s,border-color .2s}
+.pillbtn:hover{border-color:rgb(255 255 255 / .25)}
+.pillbtn b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:#120804;font-size:11.5px}
+.pillbtn.ghost{background:transparent}
+
+/* ---------- ヒーロー ---------- */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px clamp(16px,4vw,48px) 0;overflow:clip}
+.hero h1{margin:14px 0 0;font-size:clamp(44px,7.4vw,112px);line-height:.98;letter-spacing:-.04em;font-weight:800;max-width:14ch}
+.hero h1 .serif{font-size:1.08em;padding-right:.04em}
+.hero .lead{max-width:34rem;margin:22px 0 0;color:var(--muted);font-size:clamp(14px,1.2vw,16px)}
+.readouts{display:flex;flex-wrap:wrap;gap:10px 36px;margin:36px 0 0;padding:18px 0 0;border-top:1px solid var(--line)}
+.readouts div{display:flex;flex-direction:column;gap:4px}
+.readouts span{color:var(--dim)}
+.readouts b{font-size:clamp(22px,2.6vw,34px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.faces-rows{margin:48px calc(-1 * clamp(16px,4vw,48px)) 0;display:grid;gap:12px;padding-bottom:40px;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.faces-row{display:flex;gap:12px;width:max-content;will-change:transform}
+.face{flex:none;position:relative;width:clamp(64px,7vw,96px);aspect-ratio:1;border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:15px;text-decoration:none}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.85) contrast(1.05);transition:filter .4s var(--out)}
+.face:hover img{filter:none}
+.scrollhint{position:absolute;right:clamp(16px,4vw,48px);top:50%;writing-mode:vertical-rl;color:var(--dim)}
+
+/* ---------- 部門のリール（スクロールで横に流れる） ---------- */
+.stage{position:relative}
+.stage__pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.reel{display:flex;align-items:center}
+.reel__intro{flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;width:34vw;padding-left:clamp(16px,4vw,48px);padding-right:3rem;position:relative;z-index:2;background:linear-gradient(90deg,var(--ink) 82%,transparent)}
+.reel__intro h2{margin:12px 0 0;font-size:clamp(30px,3.6vw,56px);line-height:1;letter-spacing:-.035em;font-weight:800}
+.reel__intro p{color:var(--muted);margin:18px 0 0;font-size:14px;max-width:22rem}
+.reel__count{margin-top:28px;color:var(--muted);display:flex;align-items:center;gap:12px}
+.reel__count .now{color:var(--text)}
+.bar{display:inline-block;position:relative;width:8rem;height:1px;background:rgb(255 255 255 / .15)}
+.bar>span{position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+.reel__track{display:flex;gap:1.5rem;position:relative;z-index:1;margin-left:-3rem;will-change:transform;list-style:none;margin:0;padding:0}
+.dcard{flex:none;width:clamp(18rem,26vw,25rem);height:min(72svh,600px);transform-origin:bottom;border-radius:28px;background:var(--card);box-shadow:inset 0 1px 0 rgb(255 255 255 / .06);border:1px solid var(--line);padding:26px;display:flex;flex-direction:column;text-decoration:none;position:relative;overflow:hidden}
+.dcard .idx{color:var(--dim)}
+.dcard h3{margin:10px 0 0;font-size:clamp(26px,2.4vw,36px);line-height:1.02;letter-spacing:-.03em;font-weight:800;word-break:break-word}
+.dcard .grp{margin-top:6px;color:var(--muted);font-size:12.5px;min-height:1.6em}
+.dcard .big{margin-top:auto}
+.dcard .big span{display:block;color:var(--dim)}
+.dcard .big b{display:block;font-size:clamp(40px,4.2vw,60px);line-height:1;letter-spacing:-.04em;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px}
+.dcard .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.dcard .trio span{display:block;color:var(--dim);font-size:10px}
+.dcard .trio b{font-size:15px;font-variant-numeric:tabular-nums}
+.dcard .fan{margin-top:14px;font-size:12.5px;color:var(--muted);min-height:2.6em}
+.dcard .fan b{color:var(--text);font-weight:600}
+.stack{display:flex;margin-top:16px;align-items:center}
+.stack .face{width:38px;border-radius:12px;margin-right:-8px;border:2px solid var(--card);font-size:11px}
+.stack .more{margin-left:16px;color:var(--muted);font-size:12px}
+.dcard .go{position:absolute;top:24px;right:24px;width:36px;height:36px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.dcard:hover .go{background:var(--accent);border-color:var(--accent);color:#120804}
+
+/* ---------- 部門ごとの選手一覧 ---------- */
+.roster{padding:clamp(80px,12vw,160px) clamp(16px,4vw,48px) 40px;max-width:1440px;margin:0 auto}
+.roster > header h2{margin:12px 0 0;font-size:clamp(34px,5vw,64px);line-height:1;letter-spacing:-.035em;font-weight:800}
+.roster > header p{color:var(--muted);max-width:40rem}
+.dsec{margin-top:clamp(64px,8vw,112px);scroll-margin-top:80px}
+.dsec__h{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 28px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.dsec__h h3{margin:0;font-size:clamp(28px,3.4vw,44px);letter-spacing:-.03em;line-height:1;font-weight:800}
+.dsec__h .facts{display:flex;gap:22px;color:var(--muted)}
+.dsec__h .facts b{color:var(--text);font-size:14px;margin-right:4px}
+.dsec__h .sp{flex:1}
+.prow{display:grid;grid-template-columns:56px minmax(0,1.6fr) repeat(3,minmax(0,.8fr)) minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);position:relative}
+.prow .face{width:56px;border-radius:16px;font-size:13px}
+.prow .who{text-decoration:none;min-width:0}
+.prow .who::after{content:"";position:absolute;inset:0}
+.prow .nm{font-weight:700;font-size:16.5px;letter-spacing:-.015em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prow .sub{color:var(--muted);font-size:12.5px}
+.prow .s span{display:block;color:var(--dim);font-size:10px}
+.prow .s b{font-variant-numeric:tabular-nums;font-weight:600}
+.prow .pr{font-size:12.5px;color:var(--muted)}
+.prow .pr b{color:var(--text);font-variant-numeric:tabular-nums}
+.prow:hover .nm{color:var(--accent)}
+.prow .pick{position:relative;z-index:1}
+.hot{font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:2px 8px;border-radius:4px;background:color-mix(in oklab,var(--accent) 18%,transparent);color:var(--accent);font-weight:500}
+.rank{font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:2px 8px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.pick{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
+.pick:hover{border-color:rgb(255 255 255 / .3)}
+.pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#120804}
+
+/* ---------- 締め ---------- */
+.closing{padding:clamp(80px,12vw,160px) clamp(16px,4vw,48px) 28px;border-top:1px solid var(--line);margin-top:clamp(80px,10vw,140px)}
+.closing p{color:var(--muted);max-width:36rem}
+.closing .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.wordwrap{margin-top:clamp(48px,8vw,96px)}
+.wordmark{display:inline-block;white-space:nowrap;line-height:.8;letter-spacing:-.05em;font-weight:800;color:var(--card);-webkit-text-stroke:1px rgb(255 255 255 / .12)}
+.foot{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;color:var(--dim);margin-top:24px}
+
+/* ---------- 選手シート（右から出る） ---------- */
+.scrim{position:fixed;inset:0;z-index:60;background:rgb(3 4 8 / .6);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .4s var(--swap)}
+.sheet{position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--ink-2);border-left:1px solid var(--line);transform:translate3d(102%,0,0);transition:transform .5s var(--swap);overflow-y:auto;overscroll-behavior:contain}
+.is-sheet .scrim,.is-drawer .scrim{opacity:1;pointer-events:auto}
+.is-sheet .sheet#sheet,.is-drawer .sheet#drawer{transform:none}
+.sheet__in{padding:28px clamp(18px,4vw,36px) 48px}
+.sheet__top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.xbtn{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:18px;line-height:1}
+.ph{display:flex;gap:18px;align-items:center}
+.ph .face{width:96px;border-radius:26px;font-size:22px}
+.ph .face img{filter:none}
+.ph h2{margin:6px 0 0;font-size:clamp(30px,4vw,44px);line-height:1;letter-spacing:-.035em;font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.links a{font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none}
+.links a:hover{border-color:rgb(255 255 255 / .3)}
+.blk{margin-top:34px}
+.blk > h4{margin:0 0 14px;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big3 div{background:var(--card);border-radius:16px;padding:14px;box-shadow:inset 0 1px 0 rgb(255 255 255 / .05)}
+.big3 span{display:block;color:var(--dim);font-size:11px}
+.big3 b{font-size:clamp(20px,2.6vw,28px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.spark{width:100%;height:80px;display:block;margin-top:12px}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.note b{color:var(--text)}
+.bars{display:grid;gap:8px}
+.brow{display:grid;grid-template-columns:72px 1fr 52px;gap:10px;align-items:center;font-size:12.5px}
+.brow .tr{height:8px;border-radius:999px;background:rgb(255 255 255 / .06);overflow:hidden}
+.brow .tr i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.brow .num{text-align:right;color:var(--muted)}
+.gender{display:flex;height:8px;border-radius:999px;overflow:hidden;margin-top:8px;background:rgb(255 255 255 / .06)}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;background:rgb(255 255 255 / .06);color:var(--text)}
+dl.dl{margin:0;display:grid;grid-template-columns:9.5em 1fr;gap:10px 16px;font-size:14px}
+dl.dl dt{color:var(--muted);font-size:12.5px;padding-top:1px}
+dl.dl dd{margin:0}
+.blank{color:var(--dim)}
+table.plans{width:100%;border-collapse:collapse;font-size:13.5px}
+table.plans th{text-align:left;font-weight:500;color:var(--dim);font-size:11px;padding:0 0 8px;border-bottom:1px solid var(--line)}
+table.plans td{padding:12px 8px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.plans td.p{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+table.plans s{color:var(--dim);font-weight:400;margin-right:6px}
+.locked{font-size:12.5px;color:var(--muted);padding:10px 14px;border-radius:12px;border:1px dashed var(--line);margin-top:12px}
+.cand{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cand .face{width:44px;border-radius:14px;font-size:12px}
+.cand small{display:block;color:var(--muted);font-size:12px}
+.cand .xbtn{width:32px;height:32px;margin-left:auto;font-size:15px}
+.field{margin-top:22px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.field select,.field input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:13.5px}
+.copyrow{display:flex;gap:8px}
+.copyrow .pillbtn,.pillbtn{white-space:nowrap;flex:none}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:13px;color:var(--muted)}
+.total b{font-size:26px;color:var(--text);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.state{min-height:100svh;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
+.notice{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:13px}
+
+/* ---------- 出現（JSが動いたときだけ隠す） ---------- */
+.js [data-reveal]{opacity:0;transform:translate3d(0,24px,0);transition:opacity .8s var(--out),transform .8s var(--out);transition-delay:calc(var(--i,0) * 50ms)}
+.js [data-reveal].is-in{opacity:1;transform:none}
+
+/* ---------- スマホ ---------- */
+@media (max-width:900px){
+  .prow{grid-template-columns:48px minmax(0,1fr) auto;row-gap:8px}
+  .prow .face{width:48px;border-radius:14px}
+  .prow .s,.prow .pr{grid-column:2 / -1}
+  .prow .sgrp{grid-column:2 / -1;display:flex;gap:18px}
+  .prow .pick{grid-row:1;grid-column:3}
+}
+@media (min-width:901px){ .prow .sgrp{display:contents} }
+@media (max-width:767px){
+  .reel{flex-direction:column;align-items:stretch;justify-content:center}
+  .reel__intro{width:auto;padding:0 16px;align-self:auto;background:none}
+  .reel__intro p{display:none}
+  .reel__count{margin-top:16px}
+  .reel__track{margin-top:24px;margin-left:0;padding-left:16px;gap:12px}
+  .dcard{width:78vw;height:min(62svh,520px);padding:22px}
+  .scrollhint{display:none}
+  .nav .hide-sm{display:none}
+  dl.dl{grid-template-columns:1fr;gap:2px 0}
+  dl.dl dd{margin-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .js [data-reveal]{opacity:1;transform:none;transition:none}
+  .sheet,.scrim{transition:none}
+}
+@media (hover:none){ .face img{filter:none} }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="サイト">
+  <a class="brand" href="#top">DFM<span>ROSTER</span></a>
+  <span class="sp"></span>
+  <span class="badge hide-sm" id="accessBadge" hidden></span>
+  <a class="pillbtn ghost hide-sm" id="classicLink" href="roster.html">標準版で見る</a>
+  <button class="pillbtn" type="button" id="candBtn">候補リスト <b id="candCount">0</b></button>
+</nav>
+
+<main id="app"><p class="state">読み込み中…</p></main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" aria-label="選手の詳細" aria-hidden="true"><div class="sheet__in" id="sheetBody"></div></aside>
+<aside class="sheet" id="drawer" aria-label="候補リスト" aria-hidden="true"><div class="sheet__in">
+  <div class="sheet__top"><span class="eyebrow">Shortlist</span><button class="xbtn" type="button" data-close aria-label="閉じる">×</button></div>
+  <h2 style="margin:0;font-size:32px;letter-spacing:-.03em">候補リスト</h2>
+  <div id="drawerBody"></div></div></aside>
+<div class="notice" id="notice" hidden></div>
+
+<script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js"></script>
+<script>
+/* roster-api.gs のウェブアプリ URL（roster.html と同じもの） */
+const ROSTER_API_URL = 'https://script.google.com/macros/s/AKfycbzRGw3mdkLlb39OU59GzLp4grlFbkwzIgmSQyW4QVcRBLFi02ry1fMZf0JRSA4zInv9/exec';
+
+/* ---------- 状態 ---------- */
+const params = new URLSearchParams(location.search);
+const KEY = (params.get('key') || '').trim();
+const SRC = (params.get('src') || '').trim(); // 動作確認用（同じサイト内のJSONだけ）
+const DATA_URL = (SRC && !/^[a-z]+:|^\/\//i.test(SRC)) ? SRC : ROSTER_API_URL + (KEY ? '?key=' + encodeURIComponent(KEY) : '');
+const store = {get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let D = null, DIVS = [], PLAYERS = [], estPlan = null;
+let picked = store.get('dfm-roster-picked', []); // 標準版と候補リストを共有する
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 小道具 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '—' : n >= 100000000 ? (n/100000000).toFixed(1).replace(/\.0$/,'') + '億' : n >= 100000 ? Math.round(n/10000) + '万' : n >= 10000 ? (n/10000).toFixed(1) + '万' : n.toLocaleString('ja-JP');
+const yen = n => n == null ? '' : '¥' + Number(n).toLocaleString('ja-JP');
+const slug = id => String(id).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+const byId = id => PLAYERS.find(p => p.id === id);
+const bySlug = s => PLAYERS.find(p => p.slug === s);
+const divOf = id => DIVS.find(d => d.id === id) || { id, name: id || 'その他', players: [] };
+const total = p => (p.x || 0) + (p.yt || 0) + (p.tw || 0);
+function reach(list, key) { // 同じYouTubeチャンネルを共有する選手は1回だけ数える
+  const seen = new Set();
+  return list.reduce((s, p) => {
+    if ((key === 'yt' || key === 'all') && p.ytChannel) {
+      if (seen.has(p.ytChannel)) return s + (key === 'all' ? (p.x || 0) + (p.tw || 0) : 0);
+      seen.add(p.ytChannel);
+    }
+    return s + (key === 'all' ? total(p) : (p[key] || 0));
+  }, 0);
+}
+const initials = n => (n.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()) || n.slice(0, 1);
+const face = (p, tag = 'span', attrs = '') => `<${tag} class="face" data-face="${esc(p.id)}" ${attrs}>${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async">` : esc(initials(p.name))}</${tag}>`;
+const subName = p => p.sub || p.role || '';
+const priced = () => !!(D && D.access);
+const planPrice = (p, id) => (D.rates && D.rates[p.id] && D.rates[p.id][id]) ?? null;
+const listPrice = (p, id) => (D.listRates && D.listRates[p.id] && D.listRates[p.id][id]) ?? null;
+const isHot = p => !!(p.deals && p.deals.hot);
+const sorted = list => list.slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || total(b) - total(a));
+const pad = n => String(n).padStart(2, '0');
+
+/* ---------- スクロールの仕組み（1本の rAF ループ） ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const range = (v, a, b) => clamp((v - a) / (b - a));
+const subs = new Set();
+let lenis = null;
+function startScroll() {
+  if (!reduced && window.Lenis) lenis = new Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 });
+  const loop = t => { lenis?.raf(t); subs.forEach(fn => fn(t)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+function pinProgress(el) {
+  const rect = el.getBoundingClientRect(), vh = innerHeight;
+  return { p: clamp(-rect.top / Math.max(1, rect.height - vh)), rect, vh };
+}
+function drive(section, render) {
+  let last = -1;
+  subs.add(() => {
+    const { p, rect, vh } = pinProgress(section);
+    if (rect.bottom < 0 || rect.top > vh) return;
+    if (Math.abs(p - last) < 0.00005) return;
+    last = p; render(p);
+  });
+}
+function scrollToEl(el) { if (!el) return; lenis ? lenis.scrollTo(el, { offset: -70, duration: 1.4 }) : el.scrollIntoView(); }
+
+/* ---------- 画面 ---------- */
+function viewHero() {
+  const rows = [[], [], []];
+  sorted(PLAYERS).forEach((p, i) => rows[i % 3].push(p));
+  const row = (ps, i) => `<div class="faces-row" data-row="${i}">${[...ps, ...ps].map((p, j) => face(p, 'a', `href="#p-${p.slug}" aria-label="${esc(p.name)}" ${j >= ps.length ? 'tabindex="-1" aria-hidden="true"' : ''}`)).join('')}</div>`;
+  const nDiv = DIVS.filter(d => d.players.length).length;
+  return `<section class="hero" id="top">
+    <div class="eyebrow">DetonatioN FocusMe / Talent Roster</div>
+    <h1>所属 <span class="serif">${PLAYERS.length}</span>人を、<br>数字で選ぶ。</h1>
+    <p class="lead">プロ選手からストリーマーまで、${nDiv}部門の所属タレントを SNS の数字とファン層で比べられます。気になる人は「候補に追加」して、まとめて共有できます。</p>
+    <div class="readouts mono">
+      <div><span>総リーチ X＋YouTube＋Twitch</span><b data-count="${reach(PLAYERS, 'all')}">0</b></div>
+      <div><span>部門</span><b>${pad(nDiv)}</b></div>
+      <div><span>所属</span><b>${PLAYERS.length}</b></div>
+      ${D.updated ? `<div><span>SNS 数値</span><b style="font-size:clamp(16px,1.6vw,20px);padding-top:8px">${esc(D.updated)}</b></div>` : ''}
+    </div>
+    <div class="faces-rows" aria-label="所属タレント">${rows.map(row).join('')}</div>
+    <span class="scrollhint mono" aria-hidden="true">Scroll ↓</span>
+  </section>`;
+}
+
+function fanLine(f) {
+  if (!f) return '';
+  const labels = f.labels || [];
+  let top = -1;
+  (f.age || []).forEach((v, i) => { if (v != null && (top < 0 || v > f.age[top])) top = i; });
+  const parts = [];
+  if (top >= 0) parts.push(`中心層 <b>${esc(labels[top])}</b> ${f.age[top]}%`);
+  if (f.male != null) parts.push(`男性 <b>${f.male}%</b>`);
+  else if (f.female != null) parts.push(`女性 <b>${f.female}%</b>`);
+  return parts.join('・');
+}
+
+function viewReel() {
+  const ds = DIVS.filter(d => d.players.length);
+  return `<section class="stage" id="divs" style="height:${Math.round(ds.length * 58 + 90)}svh" aria-labelledby="divs-title">
+    <div class="stage__pin reel">
+      <div class="reel__intro">
+        <div class="eyebrow">Divisions</div>
+        <h2 id="divs-title">${ds.length}つの部門を、<br>横に見ていく。</h2>
+        <p>カードは部門ごとの合計です。押すとその部門の選手一覧に移ります。</p>
+        <div class="reel__count mono" aria-hidden="true"><span class="now">01</span> / ${pad(ds.length)} <span class="bar"><span></span></span></div>
+      </div>
+      <ol class="reel__track">${ds.map((d, i) => {
+        const ps = sorted(d.players), groups = [...new Set(ps.map(subName).filter(Boolean))];
+        return `<li><a class="dcard" href="#d-${esc(d.id)}">
+          <span class="idx mono">${pad(i + 1)} / ${esc(ps.length)}名</span>
+          <span class="go" aria-hidden="true">→</span>
+          <h3>${esc(d.name)}</h3>
+          <div class="grp">${groups.map(esc).join(' / ')}</div>
+          <div class="stack" aria-hidden="true">${ps.slice(0, 6).map(p => face(p)).join('')}${ps.length > 6 ? `<span class="more">+${ps.length - 6}</span>` : ''}</div>
+          <div class="fan">${fanLine(d.fans)}</div>
+          <div class="big"><span class="mono">総リーチ</span><b>${fmt(reach(ps, 'all'))}</b></div>
+          <div class="trio mono"><div><span>X</span><b>${fmt(reach(ps, 'x'))}</b></div><div><span>YouTube</span><b>${fmt(reach(ps, 'yt'))}</b></div><div><span>Twitch</span><b>${fmt(reach(ps, 'tw'))}</b></div></div>
+        </a></li>`;
+      }).join('')}</ol>
+    </div>
+  </section>`;
+}
+
+function prow(p, i) {
+  const on = picked.includes(p.id);
+  const fp = priced() ? D.plans.find(pl => planPrice(p, pl.id) != null) : null;
+  return `<div class="prow" data-reveal style="--i:${i % 8}">
+    ${face(p)}
+    <a class="who" href="#p-${p.slug}"><div class="nm">${esc(p.name)}${isHot(p) ? '<span class="hot">HOT</span>' : ''}${p.rank ? `<span class="rank">RANK ${esc(p.rank)}</span>` : ''}</div><div class="sub">${esc(subName(p) || divOf(p.div).name)}</div></a>
+    <div class="sgrp"><div class="s mono"><span>X</span><b>${fmt(p.x)}</b></div><div class="s mono"><span>YouTube</span><b>${fmt(p.yt)}</b></div><div class="s mono"><span>Twitch</span><b>${fmt(p.tw)}</b></div></div>
+    <div class="pr">${fp ? `${esc(fp.name)} <b>${yen(planPrice(p, fp.id))}</b>〜` : ''}</div>
+    <button class="pick" type="button" data-pick="${esc(p.id)}" aria-pressed="${on}">${on ? '候補に追加済み' : '＋ 候補に追加'}</button>
+  </div>`;
+}
+
+function viewRoster() {
+  const ds = DIVS.filter(d => d.players.length);
+  return `<section class="roster" id="roster">
+    <header data-reveal><div class="eyebrow">Roster</div><h2>部門ごとの<br>所属タレント</h2>
+      <p>名前を押すと、SNS の推移・ファン層・プロフィール${priced() ? '・料金' : ''}を見られます。</p></header>
+    ${ds.map(d => {
+      const ps = sorted(d.players);
+      return `<section class="dsec" id="d-${esc(d.id)}" aria-labelledby="h-${esc(d.id)}">
+        <div class="dsec__h" data-reveal><h3 id="h-${esc(d.id)}">${esc(d.name)}</h3><span class="sp"></span>
+          <div class="facts mono"><span><b>${ps.length}</b>名</span><span><b>${fmt(reach(ps, 'all'))}</b>総リーチ</span></div></div>
+        ${ps.map(prow).join('')}
+      </section>`;
+    }).join('')}
+  </section>`;
+}
+
+function viewClosing() {
+  const classic = 'roster.html' + location.search;
+  return `<section class="closing" id="contact">
+    <div class="eyebrow" data-reveal>Shortlist</div>
+    <h2 data-reveal style="margin:12px 0 0;font-size:clamp(34px,5vw,64px);line-height:1;letter-spacing:-.035em">候補が決まったら、<br>リストごと共有。</h2>
+    <p data-reveal>「候補に追加」した選手は、合計リーチ${priced() ? 'と概算料金' : ''}つきの URL でそのまま社内に回せます。</p>
+    <div class="ctas" data-reveal><button class="pillbtn" type="button" data-open-drawer>候補リストを開く <b id="candCount2">0</b></button><a class="pillbtn ghost" href="${esc(classic)}">標準版で見る</a></div>
+    <div class="wordwrap" aria-hidden="true"><span class="wordmark" id="wordmark">DETONATION FOCUSME</span></div>
+    <div class="foot mono"><span>${D.updated ? `SNS 数値は ${esc(D.updated)} 時点` : ''}</span><span>© DetonatioN FocusMe</span></div>
+  </section>`;
+}
+
+/* ---------- 選手シート ---------- */
+function spark(p) {
+  const t = (p.trend || []).map(r => (r.x || 0) + (r.yt || 0) + (r.tw || 0));
+  if (t.length < 2) return '';
+  const W = 320, H = 80, P = 4, min = Math.min(...t), max = Math.max(...t);
+  const pts = t.map((v, i) => [P + i * (W - 2 * P) / (t.length - 1), H - P - (v - min) / ((max - min) || 1) * (H - 2 * P - 8)]);
+  const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="フォロワー合計の推移">
+    <path d="${d} L${W - P} ${H} L${P} ${H}Z" fill="var(--accent)" fill-opacity=".12"/>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="var(--accent)"/></svg>`;
+}
+function fanBlock(f) {
+  const labels = f.labels || [];
+  const male = f.male != null ? f.male : (f.female != null ? Math.round((100 - f.female) * 10) / 10 : null);
+  const female = f.female != null ? f.female : null;
+  return `
+    ${f.keywords && f.keywords.length ? `<div class="tags" style="margin:0 0 14px">${f.keywords.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>` : ''}
+    ${f.age && f.age.some(v => v != null) ? `<div class="bars">${f.age.map((v, i) => `<div class="brow"><span>${esc(labels[i])}</span><span class="tr"><i style="width:${Math.min(v || 0, 100)}%"></i></span><span class="num">${v != null ? v + '%' : '—'}</span></div>`).join('')}</div>` : ''}
+    ${male != null ? `<div style="margin-top:16px;font-size:12.5px;display:flex;justify-content:space-between"><span>男性 ${male}%</span><span>${female != null ? `女性 ${female}%` : `女性・その他 ${Math.round((100 - male) * 10) / 10}%`}</span></div>
+      <div class="gender"><i style="width:${male}%;background:var(--accent)"></i>${female != null ? `<i style="width:${female}%;background:color-mix(in oklab,var(--accent) 35%,#2a2f3a)"></i>` : ''}</div>` : ''}
+    ${f.tags && f.tags.length ? `<p style="margin:14px 0 0;font-size:13.5px">${f.tags.map(esc).join('、')}</p>` : ''}
+    ${f.notes && f.notes.length ? `<div class="note">${f.notes.map(n => '※ ' + esc(n.includes('：') ? n : '出典：' + n)).join('<br>')}</div>` : ''}`;
+}
+function viewSheet(p) {
+  const d = divOf(p.div), on = picked.includes(p.id), f = p.fans;
+  const t = p.trend || [], first = t.length > 1 ? (t[0].x || 0) + (t[0].yt || 0) + (t[0].tw || 0) : 0;
+  const growth = first ? total(p) / first - 1 : null;
+  const hasFans = !!f && ((f.age || []).some(v => v != null) || f.male != null || f.female != null || (f.tags || []).length || (f.keywords || []).length);
+  const prof = (p.profile || []).filter(x => x.label !== '人柄の一言');
+  const intro = p.intro || ((p.profile || []).find(x => x.label === '人柄の一言') || {}).value || '';
+  const row = (k, v) => v && v.length ? `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join('、') : v)}</dd>` : '';
+  const profRows = prof.map(x => row(x.label, x.value)).join('') + row('得意ジャンル', p.genres) + row('得意タイトル', p.titles) + row('配信スタイル', p.style) + row('相性の良い商材', p.fit) + row('主な実績', p.achievements);
+  const links = [
+    p.xHandle && `<a href="https://x.com/${encodeURIComponent(p.xHandle)}" target="_blank" rel="noopener">X @${esc(p.xHandle)}</a>`,
+    p.ytChannel && `<a href="https://www.youtube.com/channel/${encodeURIComponent(p.ytChannel)}" target="_blank" rel="noopener">YouTube</a>`,
+    p.twitchName && `<a href="https://www.twitch.tv/${encodeURIComponent(p.twitchName)}" target="_blank" rel="noopener">Twitch</a>`
+  ].filter(Boolean).join('');
+  return `<div class="sheet__top"><span class="eyebrow">${esc(d.name)}${subName(p) ? ' / ' + esc(subName(p)) : ''}</span><button class="xbtn" type="button" data-close aria-label="閉じる">×</button></div>
+    <div class="ph">${face(p)}<div style="min-width:0"><h2>${esc(p.name)}</h2>
+      <div class="tags">${isHot(p) ? '<span class="hot">HOT・最近の依頼が増えています</span>' : ''}${p.rank ? `<span class="rank">RANK ${esc(p.rank)}</span>` : ''}</div></div></div>
+    ${links ? `<div class="links">${links}</div>` : ''}
+    <button class="pick" type="button" data-pick="${esc(p.id)}" aria-pressed="${on}" style="margin-top:18px;padding:10px 18px;font-size:13.5px">${on ? '候補に追加済み' : '＋ 候補に追加'}</button>
+    <section class="blk"><h4><span>SNS</span><span>${p.updated ? esc(p.updated) + ' 時点' : ''}</span></h4>
+      <div class="big3"><div><span>X フォロワー</span><b>${fmt(p.x)}</b></div><div><span>YouTube 登録者</span><b>${fmt(p.yt)}</b></div><div><span>Twitch フォロワー</span><b>${fmt(p.tw)}</b></div></div>
+      ${p.twAvg ? `<div class="note">Twitch 平均同時視聴者（30日） <b class="num">${fmt(p.twAvg)}</b></div>` : ''}
+      ${spark(p)}
+      ${growth != null ? `<div class="note">合計 <b>${fmt(total(p))}</b>・${esc(t[0].date)} から <b style="color:var(--accent)">${growth >= 0 ? '+' : ''}${(growth * 100).toFixed(1)}%</b>${p.ytViews ? `・YouTube 総再生 ${fmt(p.ytViews)}` : ''}</div>` : ''}
+    </section>
+    <section class="blk"><h4><span>ファン層</span></h4>${hasFans ? fanBlock(f) : '<p class="blank">準備中</p>'}</section>
+    <section class="blk"><h4><span>プロフィール・得意分野</span></h4>
+      ${intro ? `<p style="margin:0 0 14px">${esc(intro)}</p>` : ''}
+      ${profRows ? `<dl class="dl">${profRows}</dl>` : (intro ? '' : '<p class="blank">準備中</p>')}</section>
+    <section class="blk"><h4><span>案件プラン</span><span>${priced() ? esc(D.access.client) + ' 様向け' : ''}</span></h4>
+      ${!priced() ? `<table class="plans"><thead><tr><th>プラン</th><th>内容</th></tr></thead><tbody>${D.plans.map(pl => `<tr><td><b>${esc(pl.name)}</b></td><td style="color:var(--muted)">${esc(pl.desc)}</td></tr>`).join('')}</tbody></table>
+        <div class="locked">料金は専用URLでのみ表示されます</div>`
+      : `<table class="plans"><thead><tr><th>プラン</th><th>単位</th><th style="text-align:right">料金（税別）</th></tr></thead><tbody>${D.plans.map(pl => {
+          const v = planPrice(p, pl.id), lv = listPrice(p, pl.id);
+          return `<tr><td><b>${esc(pl.name)}</b><div style="font-size:12px;color:var(--muted)">${esc(pl.desc)}</div></td><td>${esc(pl.unit)}</td><td class="p">${v != null ? (lv && lv !== v ? `<s>${yen(lv)}</s>` : '') + yen(v) : '<span style="color:var(--muted);font-weight:400">要相談</span>'}</td></tr>`;
+        }).join('')}</tbody></table>`}
+    </section>`;
+}
+
+function viewDrawer() {
+  const ps = picked.map(byId).filter(Boolean);
+  if (!ps.length) return `<p class="blank" style="margin-top:18px">まだ候補がいません。選手の「＋ 候補に追加」で追加できます。</p>`;
+  if (!estPlan || !D.plans.some(p => p.id === estPlan)) estPlan = D.plans[0]?.id;
+  const prices = ps.map(p => planPrice(p, estPlan)), missing = prices.filter(v => v == null).length;
+  const link = location.origin + location.pathname + (KEY ? '?key=' + encodeURIComponent(KEY) : '') + '#list-' + ps.map(p => p.slug).join('.');
+  return `<div style="margin-top:14px">${ps.map(p => `<div class="cand">${face(p)}<div style="min-width:0"><a href="#p-${p.slug}" style="font-weight:700;text-decoration:none">${esc(p.name)}</a><small>${esc(divOf(p.div).name)}・${fmt(total(p))}${p.rank ? '・RANK ' + esc(p.rank) : ''}</small></div><button class="xbtn" type="button" data-unpick="${esc(p.id)}" aria-label="${esc(p.name)}を候補から外す">×</button></div>`).join('')}</div>
+    ${D.plans.length ? `<div class="field"><label for="estPlan">プランを選んで概算</label>
+      <select id="estPlan">${D.plans.map(pl => `<option value="${esc(pl.id)}" ${pl.id === estPlan ? 'selected' : ''}>${esc(pl.name)}（${esc(pl.unit)}）</option>`).join('')}</select>
+      <div class="total"><span>${ps.length}名・合計リーチ ${fmt(reach(ps, 'all'))}</span>${priced() ? `<b>${yen(prices.reduce((s, v) => s + (v || 0), 0))}</b>` : '<span>料金は専用URLで表示</span>'}</div>
+      ${priced() && missing ? `<div class="note">${missing}名は要相談のため合計に含んでいません</div>` : ''}</div>` : ''}
+    <div class="field"><label for="shareUrl">この候補リストを共有するURL</label>
+      <div class="copyrow"><input id="shareUrl" readonly value="${esc(link)}"><button class="pillbtn" type="button" id="copyBtn">コピー</button></div></div>`;
+}
+
+/* ---------- 開け閉め ---------- */
+const root = document.documentElement;
+function lockScroll(on) { if (on) lenis?.stop(); else lenis?.start(); document.body.style.overflow = on ? 'hidden' : ''; }
+function openSheet(p) {
+  document.getElementById('sheetBody').innerHTML = viewSheet(p);
+  document.getElementById('sheet').scrollTop = 0;
+  root.classList.remove('is-drawer'); root.classList.add('is-sheet');
+  document.getElementById('sheet').setAttribute('aria-hidden', 'false');
+  lockScroll(true);
+  setTimeout(() => document.querySelector('#sheet [data-close]')?.focus(), 50);
+}
+function openDrawer() {
+  document.getElementById('drawerBody').innerHTML = viewDrawer();
+  root.classList.remove('is-sheet'); root.classList.add('is-drawer');
+  document.getElementById('drawer').setAttribute('aria-hidden', 'false');
+  lockScroll(true);
+}
+function closeAll() {
+  root.classList.remove('is-sheet', 'is-drawer');
+  document.querySelectorAll('.sheet').forEach(s => s.setAttribute('aria-hidden', 'true'));
+  lockScroll(false);
+  if (location.hash.startsWith('#p-')) history.replaceState(null, '', location.pathname + location.search);
+}
+function refreshPicks() {
+  const n = picked.filter(byId).length;
+  document.getElementById('candCount').textContent = n;
+  const c2 = document.getElementById('candCount2'); if (c2) c2.textContent = n;
+  document.querySelectorAll('[data-pick]').forEach(b => { const on = picked.includes(b.dataset.pick); b.setAttribute('aria-pressed', on); b.textContent = on ? '候補に追加済み' : '＋ 候補に追加'; });
+  if (root.classList.contains('is-drawer')) document.getElementById('drawerBody').innerHTML = viewDrawer();
+}
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('list-')) {
+    const ids = h.slice(5).split('.').map(bySlug).filter(Boolean).map(p => p.id);
+    if (ids.length) { picked = ids; store.set('dfm-roster-picked', picked); }
+    history.replaceState(null, '', location.pathname + location.search);
+    refreshPicks(); openDrawer(); return;
+  }
+  const p = h.startsWith('p-') && bySlug(h.slice(2));
+  if (p) return openSheet(p);
+  if (h.startsWith('d-')) { closeAll(); scrollToEl(document.getElementById(h)); }
+}
+
+/* ---------- スクロールで動かす部分 ---------- */
+function wire() {
+  // ヒーロー：顔の列が左右逆向きに流れ、総リーチが数え上がる
+  const hero = document.getElementById('top');
+  const rows = [...hero.querySelectorAll('.faces-row')];
+  const counter = hero.querySelector('[data-count]');
+  const target = +counter.dataset.count;
+  let countT = reduced ? 1 : 0;
+  subs.add(() => {
+    const y = scrollY, vh = innerHeight;
+    if (y > vh * 1.4) return;
+    rows.forEach((r, i) => {
+      const half = r.scrollWidth / 2, dir = i % 2 ? 1 : -1;
+      const base = dir < 0 ? 0 : -half * 0.5;
+      r.style.transform = `translate3d(${base + dir * y * (0.35 + i * 0.12)}px,0,0)`;
+    });
+    if (countT < 1) { countT = Math.min(1, countT + 0.012); counter.textContent = fmt(Math.round(target * (1 - (1 - countT) ** 3))); }
+  });
+  counter.textContent = fmt(target * (reduced ? 1 : 0));
+
+  // 部門リール：縦スクロールでカードが横に流れる。焦点の線に近いカードほど大きく明るい
+  const stage = document.getElementById('divs');
+  const track = stage.querySelector('.reel__track');
+  const cards = [...track.querySelectorAll('.dcard')];
+  const bar = stage.querySelector('.bar > span'), now = stage.querySelector('.now');
+  const FOCUS = 0.6;
+  drive(stage, p => {
+    const vw = innerWidth, mobile = vw < 768;
+    const k = range(p, 0.04, 0.94);
+    const travel = Math.max(0, track.offsetLeft + track.scrollWidth - vw * (mobile ? 1 : 0.94) + (mobile ? 16 : 0));
+    track.style.transform = `translate3d(${-k * travel}px,0,0)`;
+    const rects = cards.map(c => c.getBoundingClientRect());
+    let nearest = 0, best = Infinity;
+    rects.forEach((r, i) => {
+      const off = (r.left + r.width / 2 - vw * (mobile ? 0.5 : FOCUS)) / vw;
+      const a = clamp(Math.abs(off) * 1.5);
+      cards[i].style.opacity = String(1 - a * 0.55);
+      cards[i].style.transform = `scale(${1 - a * 0.06})`;
+      if (Math.abs(off) < best) { best = Math.abs(off); nearest = i; }
+    });
+    bar.style.transform = `scaleX(${k})`;
+    now.textContent = pad(nearest + 1);
+  });
+
+  // 締めの文字：横幅ぴったりに合わせる
+  const wm = document.getElementById('wordmark');
+  const fit = () => { const par = wm.parentElement; wm.style.fontSize = '100px'; const w = wm.offsetWidth; if (w) wm.style.fontSize = (100 * par.clientWidth / w) + 'px'; };
+  fit(); document.fonts?.ready.then(fit); new ResizeObserver(fit).observe(wm.parentElement);
+
+  // 出現
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+  document.querySelectorAll('[data-reveal]').forEach(el => io ? io.observe(el) : el.classList.add('is-in'));
+  setTimeout(() => document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) el.classList.add('is-in'); }), 2000);
+}
+
+/* ---------- 読み込み ---------- */
+async function load() {
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-cache' });
+    D = await res.json();
+    if (D.error) throw new Error(D.error);
+  } catch (e) {
+    document.getElementById('app').innerHTML = `<p class="state">データを読み込めませんでした。時間をおいて再読み込みしてください。<br><small>${esc(e.message)}</small></p>`;
+    return;
+  }
+  D.plans = D.plans || [];
+  PLAYERS = (D.players || []).map(p => ({ ...p, slug: slug(p.id), genres: p.genres || [], titles: p.titles || [], style: p.style || [], fit: p.fit || [], achievements: p.achievements || [], fans: p.fans || null }));
+  DIVS = (D.divisions || []).slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999)).map(d => ({ ...d, players: [] }));
+  PLAYERS.forEach(p => { let d = DIVS.find(x => x.id === p.div); if (!d) { d = { id: p.div || 'other', name: p.div || 'その他', order: 999, players: [] }; DIVS.push(d); } d.players.push(p); });
+  picked = picked.filter(byId);
+  if (D.access) { const b = document.getElementById('accessBadge'); b.hidden = false; b.textContent = D.access.client + ' 様向け・料金表示'; }
+  if (D.accessError) { const n = document.getElementById('notice'); n.hidden = false; n.textContent = D.accessError + '。料金は表示されません。'; }
+  document.getElementById('classicLink').href = 'roster.html' + location.search;
+  document.getElementById('app').innerHTML = viewHero() + viewReel() + viewRoster() + viewClosing();
+  refreshPicks();
+  wire();
+  startScroll();
+  if (location.hash) route();
+  loadImages();
+}
+// アイコンは後から差し込む（先に数字を出すため）
+async function loadImages() {
+  if (!PLAYERS.some(p => p.imageId && !p.image)) return;
+  const url = SRC ? SRC.replace(/\.json$/, '-images.json') : ROSTER_API_URL + '?action=images';
+  try {
+    const imgs = (await (await fetch(url, { cache: 'no-cache' })).json()).images || {};
+    PLAYERS.forEach(p => { if (!p.image && imgs[p.imageId]) p.image = imgs[p.imageId]; });
+    document.querySelectorAll('[data-face]').forEach(el => {
+      const p = byId(el.dataset.face);
+      if (p && p.image && !el.querySelector('img')) el.innerHTML = `<img src="${esc(p.image)}" alt="" decoding="async">`;
+    });
+  } catch (e) { /* 頭文字のまま表示を続ける */ }
+}
+
+window.addEventListener('hashchange', route);
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#d-"]');
+  if (a) { e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); route(); return; }
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.pick) { const id = t.dataset.pick; picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id]; store.set('dfm-roster-picked', picked); refreshPicks(); }
+  else if (t.dataset.unpick) { picked = picked.filter(x => x !== t.dataset.unpick); store.set('dfm-roster-picked', picked); refreshPicks(); }
+  else if (t.id === 'candBtn' || 'openDrawer' in t.dataset) openDrawer();
+  else if ('close' in t.dataset) closeAll();
+  else if (t.id === 'copyBtn') { const i = document.getElementById('shareUrl'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => t.textContent = 'コピー済み').catch(() => i.select()); }
+});
+document.getElementById('scrim').addEventListener('click', closeAll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+document.addEventListener('change', e => { if (e.target.id === 'estPlan') { estPlan = e.target.value; document.getElementById('drawerBody').innerHTML = viewDrawer(); } });
+load();
+</script>
+</body>
+</html>
