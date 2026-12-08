@@ -65,21 +65,49 @@ button{font:inherit;color:inherit;cursor:pointer}
 .face{flex:none;position:relative;width:clamp(64px,7vw,96px);aspect-ratio:1;border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:15px;text-decoration:none}
 .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.85) contrast(1.05);transition:filter .4s var(--out)}
 .face:hover img{filter:none}
+/* 縦長の全身イラストは顔のある上の方を拡大して見せる（位置は JS で画像ごとに計算） */
+.face img.tall{object-position:50% 0;transform-origin:50% var(--fy,20%);transform:scale(var(--fz,1.4))}
+.facewall{display:flex;flex-wrap:wrap;gap:10px;margin:44px 0 0;padding-bottom:12px}
+.facewall .face{width:clamp(52px,5.6vw,76px);border-radius:18px}
 .scrollhint{position:absolute;right:clamp(16px,4vw,48px);top:50%;writing-mode:vertical-rl;color:var(--dim)}
 
-/* ---------- 部門のリール（スクロールで横に流れる） ---------- */
-.stage{position:relative}
-.stage__pin{position:sticky;top:0;height:100svh;overflow:hidden}
-.reel{display:flex;align-items:center}
-.reel__intro{flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;width:34vw;padding-left:clamp(16px,4vw,48px);padding-right:3rem;position:relative;z-index:2;background:linear-gradient(90deg,var(--ink) 82%,transparent)}
-.reel__intro h2{margin:12px 0 0;font-size:clamp(30px,3.6vw,56px);line-height:1;letter-spacing:-.035em;font-weight:800}
-.reel__intro p{color:var(--muted);margin:18px 0 0;font-size:14px;max-width:22rem}
-.reel__count{margin-top:28px;color:var(--muted);display:flex;align-items:center;gap:12px}
-.reel__count .now{color:var(--text)}
-.bar{display:inline-block;position:relative;width:8rem;height:1px;background:rgb(255 255 255 / .15)}
-.bar>span{position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(0)}
-.reel__track{display:flex;gap:1.5rem;position:relative;z-index:1;margin-left:-3rem;will-change:transform;list-style:none;margin:0;padding:0}
-.dcard{flex:none;width:clamp(18rem,26vw,25rem);height:min(72svh,600px);transform-origin:bottom;border-radius:28px;background:var(--card);box-shadow:inset 0 1px 0 rgb(255 255 255 / .06);border:1px solid var(--line);padding:26px;display:flex;flex-direction:column;text-decoration:none;position:relative;overflow:hidden}
+/* ---------- 共通の見出し ---------- */
+.sec{padding:clamp(80px,11vw,150px) clamp(16px,4vw,48px) 0;max-width:1440px;margin:0 auto}
+.sec__h{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 40px;justify-content:space-between}
+.sec__h h2{margin:12px 0 0;font-size:clamp(32px,4.4vw,60px);line-height:1.05;letter-spacing:-.035em;font-weight:800}
+.sec__h p{color:var(--muted);margin:14px 0 0;max-width:36rem}
+
+/* ---------- 使い方 ---------- */
+.about{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.about > div{background:var(--card);border-radius:28px;border:1px solid var(--line);box-shadow:inset 0 1px 0 rgb(255 255 255 / .05);padding:26px}
+.about h3{margin:14px 0 8px;font-size:20px;letter-spacing:-.02em}
+.about p{margin:0;color:var(--muted);font-size:14px}
+.about ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:13.5px}
+.about li::before{content:"—";color:var(--accent);margin-right:8px}
+.steps{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:st}
+.step{border-top:1px solid var(--line);padding:22px 4px 0}
+.step .n{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent)}
+.step h4{margin:8px 0 6px;font-size:17px;letter-spacing:-.015em}
+.step p{margin:0;color:var(--muted);font-size:13.5px}
+.demo{margin-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border-radius:16px;background:rgb(255 255 255 / .03);border:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.demo .arrow{color:var(--accent)}
+.demo .pick,.demo .pillbtn{pointer-events:none}
+.tips{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tip{padding:18px 20px;border-radius:20px;border:1px solid var(--line)}
+.tip b{display:block;font-size:14.5px;margin-bottom:4px}
+.tip span{color:var(--muted);font-size:13px}
+.tip .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--accent);display:block;margin-bottom:8px}
+
+/* ---------- 部門カード（ボタンやスワイプで横に動かす） ---------- */
+.carousel{position:relative;margin-top:36px}
+.reel__track{display:flex;gap:16px;list-style:none;margin:0 calc(-1 * clamp(16px,4vw,48px));padding:4px clamp(16px,4vw,48px) 18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:clamp(16px,4vw,48px);scrollbar-width:thin;scrollbar-color:rgb(255 255 255 / .15) transparent;overscroll-behavior-x:contain}
+.reel__track > li{scroll-snap-align:start}
+.navbtns{display:flex;gap:8px;align-items:center}
+.navbtns .count{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--muted);margin-right:8px}
+.navbtns button{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:16px;transition:background .2s,border-color .2s,opacity .2s}
+.navbtns button:hover:not(:disabled){border-color:var(--accent)}
+.navbtns button:disabled{opacity:.3;cursor:default}
+.dcard{flex:none;width:clamp(17rem,24vw,23rem);height:clamp(400px,58svh,520px);border-radius:28px;background:var(--card);box-shadow:inset 0 1px 0 rgb(255 255 255 / .06);border:1px solid var(--line);padding:26px;display:flex;flex-direction:column;text-decoration:none;position:relative;overflow:hidden}
 .dcard .idx{color:var(--dim)}
 .dcard h3{margin:10px 0 0;font-size:clamp(26px,2.4vw,36px);line-height:1.02;letter-spacing:-.03em;font-weight:800;word-break:break-word}
 .dcard .grp{margin-top:6px;color:var(--muted);font-size:12.5px;min-height:1.6em}
@@ -194,7 +222,11 @@ table.plans s{color:var(--dim);font-weight:400;margin-right:6px}
 .js [data-reveal].is-in{opacity:1;transform:none}
 
 /* ---------- スマホ ---------- */
+@media (max-width:1100px){
+  .tips{grid-template-columns:repeat(2,1fr)}
+}
 @media (max-width:900px){
+  .about,.steps{grid-template-columns:1fr}
   .prow{grid-template-columns:48px minmax(0,1fr) auto;row-gap:8px}
   .prow .face{width:48px;border-radius:14px}
   .prow .s,.prow .pr{grid-column:2 / -1}
@@ -203,14 +235,13 @@ table.plans s{color:var(--dim);font-weight:400;margin-right:6px}
 }
 @media (min-width:901px){ .prow .sgrp{display:contents} }
 @media (max-width:767px){
-  .reel{flex-direction:column;align-items:stretch;justify-content:center}
-  .reel__intro{width:auto;padding:0 16px;align-self:auto;background:none}
-  .reel__intro p{display:none}
-  .reel__count{margin-top:16px}
-  .reel__track{margin-top:24px;margin-left:0;padding-left:16px;gap:12px}
-  .dcard{width:78vw;height:min(62svh,520px);padding:22px}
+  .reel__track{gap:12px}
+  .dcard{width:80vw;height:460px;padding:22px}
+  .navbtns button{width:40px;height:40px}
   .scrollhint{display:none}
   .nav .hide-sm{display:none}
+  .tips{grid-template-columns:1fr}
+  .navbtns .count{display:none}
   dl.dl{grid-template-columns:1fr;gap:2px 0}
   dl.dl dd{margin-bottom:10px}
 }
@@ -275,7 +306,18 @@ function reach(list, key) { // 同じYouTubeチャンネルを共有する選手
   }, 0);
 }
 const initials = n => (n.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()) || n.slice(0, 1);
-const face = (p, tag = 'span', attrs = '') => `<${tag} class="face" data-face="${esc(p.id)}" ${attrs}>${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async">` : esc(initials(p.name))}</${tag}>`;
+const faceImg = p => `<img src="${esc(p.image)}" alt="" decoding="async" onload="fitFace(this)">`;
+const face = (p, tag = 'span', attrs = '') => `<${tag} class="face" data-face="${esc(p.id)}" ${attrs}>${p.image ? faceImg(p) : esc(initials(p.name))}</${tag}>`;
+// 縦長の画像（全身のイラストや写真）は、顔がある上の方を中心に拡大する。
+// 全身なら顔は高さの上から13%あたり、バストアップなら30%あたりにある
+function fitFace(img) {
+  const r = img.naturalHeight / Math.max(1, img.naturalWidth);
+  if (r < 1.2) return;
+  const c = r >= 1.45 ? 0.13 : 0.3;
+  img.classList.add('tall');
+  img.style.setProperty('--fy', (clamp(c * r, 0.1, 0.5) * 100).toFixed(1) + '%');
+  img.style.setProperty('--fz', clamp(0.55 + r * 0.42, 1.05, 1.9).toFixed(2));
+}
 const subName = p => p.sub || p.role || '';
 const priced = () => !!(D && D.access);
 const planPrice = (p, id) => (D.rates && D.rates[p.id] && D.rates[p.id][id]) ?? null;
@@ -294,39 +336,60 @@ function startScroll() {
   const loop = t => { lenis?.raf(t); subs.forEach(fn => fn(t)); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
-function pinProgress(el) {
-  const rect = el.getBoundingClientRect(), vh = innerHeight;
-  return { p: clamp(-rect.top / Math.max(1, rect.height - vh)), rect, vh };
-}
-function drive(section, render) {
-  let last = -1;
-  subs.add(() => {
-    const { p, rect, vh } = pinProgress(section);
-    if (rect.bottom < 0 || rect.top > vh) return;
-    if (Math.abs(p - last) < 0.00005) return;
-    last = p; render(p);
-  });
-}
 function scrollToEl(el) { if (!el) return; lenis ? lenis.scrollTo(el, { offset: -70, duration: 1.4 }) : el.scrollIntoView(); }
 
 /* ---------- 画面 ---------- */
 function viewHero() {
-  const rows = [[], [], []];
-  sorted(PLAYERS).forEach((p, i) => rows[i % 3].push(p));
-  const row = (ps, i) => `<div class="faces-row" data-row="${i}">${[...ps, ...ps].map((p, j) => face(p, 'a', `href="#p-${p.slug}" aria-label="${esc(p.name)}" ${j >= ps.length ? 'tabindex="-1" aria-hidden="true"' : ''}`)).join('')}</div>`;
   const nDiv = DIVS.filter(d => d.players.length).length;
   return `<section class="hero" id="top">
     <div class="eyebrow">DetonatioN FocusMe / Talent Roster</div>
-    <h1>所属 <span class="serif">${PLAYERS.length}</span>人を、<br>数字で選ぶ。</h1>
-    <p class="lead">プロ選手からストリーマーまで、${nDiv}部門の所属タレントを SNS の数字とファン層で比べられます。気になる人は「候補に追加」して、まとめて共有できます。</p>
+    <h1>DFM所属の<br>選手・ストリーマー <span class="serif">${PLAYERS.length}</span>人</h1>
+    <p class="lead">プロゲーミングチーム DetonatioN FocusMe（DFM）に所属する選手・ストリーマーの一覧です。一人ひとりの影響力（SNS の数字）・ファン層・配信ジャンルや得意分野を確かめて、起用したい人を候補リストにまとめられます。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px"><a class="pillbtn" href="#guide" data-jump>使い方を見る</a><a class="pillbtn ghost" href="#divs" data-jump>部門から探す</a></div>
     <div class="readouts mono">
       <div><span>総リーチ X＋YouTube＋Twitch</span><b data-count="${reach(PLAYERS, 'all')}">0</b></div>
       <div><span>部門</span><b>${pad(nDiv)}</b></div>
       <div><span>所属</span><b>${PLAYERS.length}</b></div>
       ${D.updated ? `<div><span>SNS 数値</span><b style="font-size:clamp(16px,1.6vw,20px);padding-top:8px">${esc(D.updated)}</b></div>` : ''}
     </div>
-    <div class="faces-rows" aria-label="所属タレント">${rows.map(row).join('')}</div>
-    <span class="scrollhint mono" aria-hidden="true">Scroll ↓</span>
+    <div class="facewall" aria-label="所属タレント（押すと詳細）">${sorted(PLAYERS).map((p, i) => face(p, 'a', `href="#p-${p.slug}" title="${esc(p.name)}" aria-label="${esc(p.name)}" data-reveal style="--i:${i % 12}"`)).join('')}</div>
+  </section>`;
+}
+
+function viewGuide() {
+  return `<section class="sec" id="guide" aria-labelledby="guide-title">
+    <div class="sec__h" data-reveal><div><div class="eyebrow">How to use</div><h2 id="guide-title">このページでできること</h2>
+      <p>キャンペーンやイベントに起用する選手・ストリーマーを、数字と特徴で比べて選ぶためのページです。</p></div></div>
+    <div class="about">
+      <div data-reveal style="--i:0"><span class="mono" style="color:var(--accent)">01 · Who</span><h3>DFM所属のタレント</h3>
+        <p>プロ選手・コーチ・ストリーマーを、ゲームタイトルなどの部門ごとに載せています。</p>
+        <ul><li>${DIVS.filter(d => d.players.length).map(d => esc(d.name)).join('、')}</li></ul></div>
+      <div data-reveal style="--i:1"><span class="mono" style="color:var(--accent)">02 · Check</span><h3>一人ずつ詳しく見られる</h3>
+        <p>名前や顔を押すと、その人の詳細が右から開きます。</p>
+        <ul><li>影響力：X・YouTube・Twitch の数字と推移</li><li>ファン層：年齢・男女比・特徴</li><li>人柄・配信ジャンル・得意分野・実績</li>${priced() ? '<li>案件プランごとの料金</li>' : ''}</ul></div>
+      <div data-reveal style="--i:2"><span class="mono" style="color:var(--accent)">03 · Shortlist</span><h3>気になる人をリストに</h3>
+        <p>候補リストに集めた人を、合計リーチ${priced() ? '・概算料金' : ''}つきで比べ、URL や Excel で社内に共有できます。</p>
+        <ul><li>リストはこのブラウザに保存されます</li><li>共有URLを開くと同じリストが再現されます</li></ul></div>
+    </div>
+    <div class="sec__h" data-reveal style="margin-top:56px"><div><div class="eyebrow">Shortlist</div><h2 style="font-size:clamp(26px,3vw,40px)">候補リストの作り方</h2></div></div>
+    <div class="steps">
+      <div class="step" data-reveal style="--i:0"><span class="n">STEP 1</span><h4>「＋ 候補に追加」を押す</h4>
+        <p>選手一覧の各行の右端、または選手の詳細の名前の下にあるボタンです。押すと「候補に追加済み」に変わります。もう一度押すと外れます。</p>
+        <div class="demo" aria-hidden="true"><button class="pick" type="button" tabindex="-1">＋ 候補に追加</button><span class="arrow">→</span><button class="pick" type="button" aria-pressed="true" tabindex="-1">候補に追加済み</button></div></div>
+      <div class="step" data-reveal style="--i:1"><span class="n">STEP 2</span><h4>右上の「候補リスト」を開く</h4>
+        <p>数字のバッジが今の人数です。開くと、選んだ人の一覧と合計リーチ${priced() ? '、プランを選んだときの概算料金' : ''}が出ます。</p>
+        <div class="demo" aria-hidden="true"><span class="pillbtn" style="padding:7px 14px">候補リスト <b>3</b></span><span>← 画面の右上にあります</span></div></div>
+      <div class="step" data-reveal style="--i:2"><span class="n">STEP 3</span><h4>共有する・書き出す</h4>
+        <p>「URLをコピー」で同じリストを開けるリンクを、「Excelで書き出す」で数字やリンクをまとめた表（CSV）をダウンロードできます。</p>
+        <div class="demo" aria-hidden="true"><span class="pillbtn" style="padding:7px 14px">URLをコピー</span><span class="pillbtn" style="padding:7px 14px">Excelで書き出す</span></div></div>
+    </div>
+    <div class="sec__h" data-reveal style="margin-top:56px"><div><div class="eyebrow">Tips</div><h2 style="font-size:clamp(26px,3vw,40px)">選び方のヒント</h2></div></div>
+    <div class="tips">
+      <div class="tip" data-reveal style="--i:0"><span class="k">認知を広げたい</span><b>総リーチ・フォロワー数</b><span>X・YouTube・Twitch の合計が大きい人ほど、多くの人に届きます。</span></div>
+      <div class="tip" data-reveal style="--i:1"><span class="k">配信で盛り上げたい</span><b>Twitch 平均同時視聴者</b><span>ライブ配信を実際に見ている人数の目安です（30日平均）。</span></div>
+      <div class="tip" data-reveal style="--i:2"><span class="k">狙う層に合わせたい</span><b>ファン層</b><span>年齢・男女比を、商材のターゲットと照らし合わせてください。</span></div>
+      <div class="tip" data-reveal style="--i:3"><span class="k">今の勢いを見たい</span><b>HOT・推移グラフ</b><span>HOT は最近依頼が増えている人。推移で伸び方もわかります。</span></div>
+    </div>
   </section>`;
 }
 
@@ -344,15 +407,12 @@ function fanLine(f) {
 
 function viewReel() {
   const ds = DIVS.filter(d => d.players.length);
-  return `<section class="stage" id="divs" style="height:${Math.round(ds.length * 58 + 90)}svh" aria-labelledby="divs-title">
-    <div class="stage__pin reel">
-      <div class="reel__intro">
-        <div class="eyebrow">Divisions</div>
-        <h2 id="divs-title">${ds.length}つの部門を、<br>横に見ていく。</h2>
-        <p>カードは部門ごとの合計です。押すとその部門の選手一覧に移ります。</p>
-        <div class="reel__count mono" aria-hidden="true"><span class="now">01</span> / ${pad(ds.length)} <span class="bar"><span></span></span></div>
-      </div>
-      <ol class="reel__track">${ds.map((d, i) => {
+  return `<section class="sec" id="divs" aria-labelledby="divs-title">
+    <div class="sec__h" data-reveal><div><div class="eyebrow">Divisions</div><h2 id="divs-title">部門から探す</h2>
+      <p>${ds.length}つの部門ごとに、所属人数と SNS の合計をまとめています。カードを押すと、その部門の選手一覧に移ります。</p></div>
+      <div class="navbtns"><span class="count" aria-hidden="true"><span class="now">01</span> / ${pad(ds.length)}</span><button type="button" data-reel="-1" aria-label="前の部門へ">←</button><button type="button" data-reel="1" aria-label="次の部門へ">→</button></div></div>
+    <div class="carousel" data-reveal>
+      <ol class="reel__track" data-lenis-prevent tabindex="0" aria-label="部門の一覧（左右にスワイプ、または矢印ボタンで移動）">${ds.map((d, i) => {
         const ps = sorted(d.players), groups = [...new Set(ps.map(subName).filter(Boolean))];
         return `<li><a class="dcard" href="#d-${esc(d.id)}">
           <span class="idx mono">${pad(i + 1)} / ${esc(ps.length)}名</span>
@@ -402,7 +462,7 @@ function viewClosing() {
   return `<section class="closing" id="contact">
     <div class="eyebrow" data-reveal>Shortlist</div>
     <h2 data-reveal style="margin:12px 0 0;font-size:clamp(34px,5vw,64px);line-height:1;letter-spacing:-.035em">候補が決まったら、<br>リストごと共有。</h2>
-    <p data-reveal>「候補に追加」した選手は、合計リーチ${priced() ? 'と概算料金' : ''}つきの URL でそのまま社内に回せます。</p>
+    <p data-reveal>「候補に追加」した選手は、合計リーチ${priced() ? 'と概算料金' : ''}つきの URL や Excel（CSV）で、そのまま社内に回せます。</p>
     <div class="ctas" data-reveal><button class="pillbtn" type="button" data-open-drawer>候補リストを開く <b id="candCount2">0</b></button><a class="pillbtn ghost" href="${esc(classic)}">標準版で見る</a></div>
     <div class="wordwrap" aria-hidden="true"><span class="wordmark" id="wordmark">DETONATION FOCUSME</span></div>
     <div class="foot mono"><span>${D.updated ? `SNS 数値は ${esc(D.updated)} 時点` : ''}</span><span>© DetonatioN FocusMe</span></div>
@@ -485,7 +545,34 @@ function viewDrawer() {
       <div class="total"><span>${ps.length}名・合計リーチ ${fmt(reach(ps, 'all'))}</span>${priced() ? `<b>${yen(prices.reduce((s, v) => s + (v || 0), 0))}</b>` : '<span>料金は専用URLで表示</span>'}</div>
       ${priced() && missing ? `<div class="note">${missing}名は要相談のため合計に含んでいません</div>` : ''}</div>` : ''}
     <div class="field"><label for="shareUrl">この候補リストを共有するURL</label>
-      <div class="copyrow"><input id="shareUrl" readonly value="${esc(link)}"><button class="pillbtn" type="button" id="copyBtn">コピー</button></div></div>`;
+      <div class="copyrow"><input id="shareUrl" readonly value="${esc(link)}"><button class="pillbtn" type="button" id="copyBtn">URLをコピー</button></div></div>
+    <div class="field"><label>表にして書き出す</label><button class="pillbtn" type="button" id="exportBtn" style="width:100%;justify-content:center;padding:12px">Excelで書き出す（CSV）</button>
+      <div class="note">名前・部門・SNS の数字・ファン層・各 SNS の URL${priced() ? '・プランごとの料金' : ''}を1人1行にまとめます。</div></div>`;
+}
+
+/* ---------- 候補リストの書き出し ---------- */
+function exportCsv() {
+  const ps = picked.map(byId).filter(Boolean);
+  if (!ps.length) return;
+  const base = location.origin + location.pathname + (KEY ? '?key=' + encodeURIComponent(KEY) : '');
+  const plans = priced() ? D.plans : [];
+  const head = ['名前', '部門', '区分', 'ランク', 'HOT', 'X フォロワー', 'YouTube 登録者', 'Twitch フォロワー', 'Twitch 平均同時視聴者（30日）', '合計リーチ', 'ファン中心層', '男性比率(%)', '女性比率(%)', 'X', 'YouTube', 'Twitch', '詳細ページ', ...plans.map(pl => pl.name + '（税別）'), 'SNS数値の時点'];
+  const rows = ps.map(p => {
+    const f = p.fans || {}, labels = f.labels || [];
+    let top = -1; (f.age || []).forEach((v, i) => { if (v != null && (top < 0 || v > f.age[top])) top = i; });
+    return [p.name, divOf(p.div).name, subName(p), p.rank || '', isHot(p) ? 'HOT' : '', p.x, p.yt, p.tw, p.twAvg, total(p),
+      top >= 0 ? labels[top] + ' ' + f.age[top] + '%' : '', f.male ?? '', f.female ?? '',
+      p.xHandle ? 'https://x.com/' + p.xHandle : '', p.ytChannel ? 'https://www.youtube.com/channel/' + p.ytChannel : '', p.twitchName ? 'https://www.twitch.tv/' + p.twitchName : '',
+      base + '#p-' + p.slug, ...plans.map(pl => planPrice(p, pl.id) ?? '要相談'), p.updated || ''];
+  });
+  const cell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = '\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  const d = new Date(), ymd = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'DFM候補リスト_' + ymd + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* ---------- 開け閉め ---------- */
@@ -533,47 +620,28 @@ function route() {
 
 /* ---------- スクロールで動かす部分 ---------- */
 function wire() {
-  // ヒーロー：顔の列が左右逆向きに流れ、総リーチが数え上がる
-  const hero = document.getElementById('top');
-  const rows = [...hero.querySelectorAll('.faces-row')];
-  const counter = hero.querySelector('[data-count]');
+  // ヒーロー：総リーチを数え上げる
+  const counter = document.querySelector('#top [data-count]');
   const target = +counter.dataset.count;
-  let countT = reduced ? 1 : 0;
-  subs.add(() => {
-    const y = scrollY, vh = innerHeight;
-    if (y > vh * 1.4) return;
-    rows.forEach((r, i) => {
-      const half = r.scrollWidth / 2, dir = i % 2 ? 1 : -1;
-      const base = dir < 0 ? 0 : -half * 0.5;
-      r.style.transform = `translate3d(${base + dir * y * (0.35 + i * 0.12)}px,0,0)`;
-    });
-    if (countT < 1) { countT = Math.min(1, countT + 0.012); counter.textContent = fmt(Math.round(target * (1 - (1 - countT) ** 3))); }
-  });
-  counter.textContent = fmt(target * (reduced ? 1 : 0));
+  if (reduced) counter.textContent = fmt(target);
+  else { const t0 = performance.now(); const tick = t => { const k = clamp((t - t0) / 1400); counter.textContent = fmt(Math.round(target * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 
-  // 部門リール：縦スクロールでカードが横に流れる。焦点の線に近いカードほど大きく明るい
-  const stage = document.getElementById('divs');
-  const track = stage.querySelector('.reel__track');
-  const cards = [...track.querySelectorAll('.dcard')];
-  const bar = stage.querySelector('.bar > span'), now = stage.querySelector('.now');
-  const FOCUS = 0.6;
-  drive(stage, p => {
-    const vw = innerWidth, mobile = vw < 768;
-    const k = range(p, 0.04, 0.94);
-    const travel = Math.max(0, track.offsetLeft + track.scrollWidth - vw * (mobile ? 1 : 0.94) + (mobile ? 16 : 0));
-    track.style.transform = `translate3d(${-k * travel}px,0,0)`;
-    const rects = cards.map(c => c.getBoundingClientRect());
-    let nearest = 0, best = Infinity;
-    rects.forEach((r, i) => {
-      const off = (r.left + r.width / 2 - vw * (mobile ? 0.5 : FOCUS)) / vw;
-      const a = clamp(Math.abs(off) * 1.5);
-      cards[i].style.opacity = String(1 - a * 0.55);
-      cards[i].style.transform = `scale(${1 - a * 0.06})`;
-      if (Math.abs(off) < best) { best = Math.abs(off); nearest = i; }
-    });
-    bar.style.transform = `scaleX(${k})`;
-    now.textContent = pad(nearest + 1);
-  });
+  // 部門カード：矢印ボタン・スワイプ・横スクロールで移動
+  const track = document.querySelector('#divs .reel__track');
+  const items = [...track.children];
+  const now = document.querySelector('#divs .now');
+  const [prev, next] = document.querySelectorAll('#divs [data-reel]');
+  const current = () => { const x = track.scrollLeft, base = items[0].offsetLeft; let best = 0; items.forEach((li, i) => { if (Math.abs(li.offsetLeft - base - x) < Math.abs(items[best].offsetLeft - base - x)) best = i; }); return best; };
+  const sync = () => { now.textContent = pad(current() + 1); prev.disabled = track.scrollLeft < 4 && pending == null; next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4; };
+  track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+  let pending = null, pendT = 0; // 動いている途中で続けて押しても1枚ずつ進むように
+  [prev, next].forEach(b => b.addEventListener('click', () => {
+    const i = clamp((pending ?? current()) + +b.dataset.reel, 0, items.length - 1);
+    pending = i; clearTimeout(pendT); pendT = setTimeout(() => { pending = null; }, 700);
+    track.scrollTo({ left: items[i].offsetLeft - items[0].offsetLeft, behavior: reduced ? 'auto' : 'smooth' });
+  }));
+  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); (e.key === 'ArrowRight' ? next : prev).click(); } });
+  sync(); addEventListener('resize', sync);
 
   // 締めの文字：横幅ぴったりに合わせる
   const wm = document.getElementById('wordmark');
@@ -604,7 +672,7 @@ async function load() {
   if (D.access) { const b = document.getElementById('accessBadge'); b.hidden = false; b.textContent = D.access.client + ' 様向け・料金表示'; }
   if (D.accessError) { const n = document.getElementById('notice'); n.hidden = false; n.textContent = D.accessError + '。料金は表示されません。'; }
   document.getElementById('classicLink').href = 'roster.html' + location.search;
-  document.getElementById('app').innerHTML = viewHero() + viewReel() + viewRoster() + viewClosing();
+  document.getElementById('app').innerHTML = viewHero() + viewGuide() + viewReel() + viewRoster() + viewClosing();
   refreshPicks();
   wire();
   startScroll();
@@ -620,13 +688,15 @@ async function loadImages() {
     PLAYERS.forEach(p => { if (!p.image && imgs[p.imageId]) p.image = imgs[p.imageId]; });
     document.querySelectorAll('[data-face]').forEach(el => {
       const p = byId(el.dataset.face);
-      if (p && p.image && !el.querySelector('img')) el.innerHTML = `<img src="${esc(p.image)}" alt="" decoding="async">`;
+      if (p && p.image && !el.querySelector('img')) el.innerHTML = faceImg(p);
     });
   } catch (e) { /* 頭文字のまま表示を続ける */ }
 }
 
 window.addEventListener('hashchange', route);
 document.addEventListener('click', e => {
+  const j = e.target.closest('a[data-jump]');
+  if (j) { e.preventDefault(); scrollToEl(document.querySelector(j.getAttribute('href'))); return; }
   const a = e.target.closest('a[href^="#d-"]');
   if (a) { e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); route(); return; }
   const t = e.target.closest('button'); if (!t) return;
@@ -634,6 +704,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.unpick) { picked = picked.filter(x => x !== t.dataset.unpick); store.set('dfm-roster-picked', picked); refreshPicks(); }
   else if (t.id === 'candBtn' || 'openDrawer' in t.dataset) openDrawer();
   else if ('close' in t.dataset) closeAll();
+  else if (t.id === 'exportBtn') exportCsv();
   else if (t.id === 'copyBtn') { const i = document.getElementById('shareUrl'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => t.textContent = 'コピー済み').catch(() => i.select()); }
 });
 document.getElementById('scrim').addEventListener('click', closeAll);
